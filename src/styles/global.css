@@ -150,9 +150,10 @@ button {
 #webgl-canvas {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: var(--z-canvas);
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 0;
   display: block;
   background: #000000;
   pointer-events: none;
@@ -306,7 +307,7 @@ body.is-static-mode .static-project-wire {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px var(--hud-pad-x);
+  padding: 14px var(--hud-pad-x);
 }
 
 .hud__row {
@@ -688,6 +689,7 @@ body.is-static-mode .static-project-wire {
 main {
   position: relative;
   z-index: var(--z-content);
+  background: transparent;
 }
 
 .station {
@@ -695,7 +697,8 @@ main {
   min-height: 100svh;
   display: flex;
   align-items: center;
-  padding: clamp(92px, 11vh, 132px) var(--section-pad-x) clamp(104px, 13vh, 136px);
+  background: transparent;
+  padding: clamp(86px, 9.5vh, 114px) var(--section-pad-x) clamp(112px, 13vh, 144px);
 }
 
 .station__inner {
@@ -1451,6 +1454,49 @@ textarea.field__input {
     border-top: 1px solid var(--line);
     padding-left: 0;
     padding-top: 24px;
+  }
+}
+
+@media (min-width: 769px) and (max-height: 820px) {
+  .station {
+    padding: 78px var(--section-pad-x) 92px;
+  }
+
+  .project-panel,
+  .about-panel,
+  .contact-panel {
+    padding: 20px 24px;
+  }
+
+  .project-panel__meta-top {
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+
+  .project-panel__title {
+    font-size: clamp(26px, 3.2vw, 44px);
+    margin-bottom: 14px;
+  }
+
+  .project-rows {
+    margin-bottom: 16px;
+  }
+
+  .project-row {
+    padding: 10px 0;
+  }
+
+  .contact-panel__top {
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+
+  .contact-form {
+    gap: 12px;
+  }
+
+  textarea.field__input {
+    min-height: 82px;
   }
 }
 

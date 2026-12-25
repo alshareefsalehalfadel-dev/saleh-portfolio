@@ -10,6 +10,8 @@ declare global {
   interface Window {
     __SALEH_PORTFOLIO__?: {
       webglActive: boolean;
+      backend: 'webgl2' | 'webgl1' | 'static';
+      initError: string | null;
       activeStation: number;
       ready: boolean;
       framesRendered: number;
@@ -17,8 +19,17 @@ declare global {
   }
 }
 
-const state = {
+const state: {
+  webglActive: boolean;
+  backend: 'webgl2' | 'webgl1' | 'static';
+  initError: string | null;
+  activeStation: number;
+  ready: boolean;
+  framesRendered: number;
+} = {
   webglActive: false,
+  backend: 'static',
+  initError: null,
   activeStation: 0,
   ready: false,
   framesRendered: 0,
@@ -105,16 +116,28 @@ function setActiveStation(idx: number) {
   }
 }
 
-// Initialize WebGL or clean static fallback
+// Initialize WebGL or clean static fallback (static mode ONLY if ?static=1 or WebGL context is genuinely null)
 const canvas = document.getElementById('webgl-canvas') as HTMLCanvasElement | null;
-if (forceStatic || !canvas) {
+if (forceStatic) {
   document.body.classList.add('is-static-mode');
   state.webglActive = false;
+  state.backend = 'static';
+  state.initError = null;
   setPreloaderProgress(100);
   window.clearTimeout(preloaderCapTimer);
   window.setTimeout(dismissPreloader, 260);
+} else if (!canvas) {
+  console.error('[saleh-portfolio] Missing #webgl-canvas element; falling back to static mode.');
+  document.body.classList.add('is-static-mode');
+  state.webglActive = false;
+  state.backend = 'static';
+  state.initError = 'Missing #webgl-canvas element';
+  setPreloaderProgress(100);
+  window.clearTimeout(preloaderCapTimer);
+  dismissPreloader();
 } else {
   setPreloaderProgress(12);
+  let lastInitError: string | null = null;
   sceneController = initPortfolioScene(canvas, IDENTITY.portraitPath, prefersReducedMotion, {
     onLoadProgress: setPreloaderProgress,
     onReady: () => {
@@ -124,18 +147,26 @@ if (forceStatic || !canvas) {
     onFrame: (count) => {
       state.framesRendered = count;
     },
+    onError: (reason) => {
+      lastInitError = reason;
+    },
   });
 
   if (sceneController) {
     state.webglActive = true;
+    state.backend = sceneController.backend;
+    state.initError = null;
     // Allow subtle glitch pulse when hovering hero text area
     const heroPanel = document.querySelector('.hero__content');
     heroPanel?.addEventListener('pointerenter', () => {
       sceneController?.triggerGlitch(0.32);
     });
   } else {
+    console.warn('[saleh-portfolio] Entering static fallback mode:', lastInitError ?? 'WebGL unavailable');
     document.body.classList.add('is-static-mode');
     state.webglActive = false;
+    state.backend = 'static';
+    state.initError = lastInitError ?? 'WebGL unavailable';
     window.clearTimeout(preloaderCapTimer);
     dismissPreloader();
   }

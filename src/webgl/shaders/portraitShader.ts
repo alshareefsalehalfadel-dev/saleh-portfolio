@@ -1,5 +1,6 @@
 export const PORTRAIT_VERTEX_SHADER = /* glsl */ `
-  uniform sampler2D uTexture;
+  precision highp float;
+
   uniform float uTime;
   uniform float uRelief;
   uniform float uGlitch;
@@ -19,20 +20,22 @@ export const PORTRAIT_VERTEX_SHADER = /* glsl */ `
     vUv = uv;
     vec3 pos = position;
 
-    // Sample texture luminance for subtle 3D depth relief
-    vec3 texColor = texture2D(uTexture, uv).rgb;
-    float luma = dot(texColor, vec3(0.28, 0.56, 0.16));
-
-    // Smooth center-weighted relief envelope so plane edges remain anchored to zero
+    // Smooth center-weighted relief envelope so plane edges stay anchored at z = 0
     float edgeX = smoothstep(0.06, 0.34, uv.x) * smoothstep(0.94, 0.66, uv.x);
     float edgeY = smoothstep(0.04, 0.24, uv.y) * smoothstep(0.96, 0.72, uv.y);
     float reliefWeight = edgeX * edgeY;
 
-    float zDisp = (luma * 0.65 + 0.12) * reliefWeight * uRelief;
+    // Analytic 3D relief field (WebGL1 + WebGL2 safe: zero vertex texture fetch)
+    vec2 headDelta = (uv - vec2(0.495, 0.80)) / vec2(0.14, 0.16);
+    float headDome = exp(-dot(headDelta, headDelta) * 1.45);
+    vec2 torsoDelta = (uv - vec2(0.475, 0.44)) / vec2(0.32, 0.36);
+    float torsoDome = exp(-dot(torsoDelta, torsoDelta) * 1.15);
+
+    float zDisp = (headDome * 0.82 + torsoDome * 0.56) * reliefWeight * uRelief;
     pos.z += zDisp;
     vDepth = zDisp;
 
-    // Micro horizontal glitch slice displacement on load/hover pulse
+    // Micro horizontal glitch slice displacement on load/hover/station-switch pulse
     if (uGlitch > 0.001) {
       float band = floor(uv.y * 24.0 + floor(uTime * 18.0));
       float noise = hash11(band);
@@ -41,13 +44,15 @@ export const PORTRAIT_VERTEX_SHADER = /* glsl */ `
       }
     }
 
-    pos.z += (uPointer.x * (uv.x - 0.5) + uPointer.y * (uv.y - 0.5)) * 0.06 * reliefWeight;
+    pos.z += (uPointer.x * (uv.x - 0.5) + uPointer.y * (uv.y - 0.5)) * 0.07 * reliefWeight;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
 
 export const PORTRAIT_FRAGMENT_SHADER = /* glsl */ `
+  precision highp float;
+
   uniform sampler2D uTexture;
   uniform float uTime;
   uniform float uOpacity;
@@ -92,8 +97,7 @@ export const PORTRAIT_FRAGMENT_SHADER = /* glsl */ `
 
     vec3 rgb = vec3(rSample, baseTex.g, bSample);
 
-    // Tight anatomical silhouette SDF matching hero-portrait.jpg (6.21.57 PM.jpeg)
-    // Head tightly hugs hair + glasses + beard; shoulders & blazer match exact width
+    // Tight anatomical silhouette SDF matching hero-portrait.jpg (810x1080, 3:4)
     float head = sdEllipse(uv - vec2(0.495, 0.805), vec2(0.094, 0.114));
     float neck = sdEllipse(uv - vec2(0.49, 0.675), vec2(0.088, 0.075));
     float shoulders = sdRoundedBox(uv - vec2(0.475, 0.48), vec2(0.255, 0.165), 0.11);
@@ -115,18 +119,13 @@ export const PORTRAIT_FRAGMENT_SHADER = /* glsl */ `
     float topFade = smoothstep(0.96, 0.90, uv.y);
 
     // Outer-band background chroma suppression: removes warm amber wood & bright white flowers
-    // strictly outside the inner core (protects face, skin, tie, shirt, hands)
     float innerCore = 1.0 - smoothstep(-0.085, -0.015, sdf);
     float rawLuma = lumaOf(rgb);
     float warmth = clamp((rgb.r - rgb.b) * 1.9 + (rgb.r - rgb.g) * 0.45, 0.0, 1.0);
 
-    // Background in original photo is warm amber/orange (warmth > 0.14) OR bright blurred white floral
     float isWarmBg = smoothstep(0.11, 0.26, warmth) * (1.0 - innerCore);
-    // Extra protection to erase the pale wall/floral strip peeking between right sleeve & waist
     float isSideGapBg = smoothstep(0.32, 0.56, rawLuma) * step(0.58, uv.x) * step(uv.y, 0.72) * (1.0 - innerCore);
-    // Erase bright blurry flower patches near bottom corners
     float isLowerBokeh = smoothstep(0.24, 0.50, rawLuma) * (1.0 - smoothstep(0.14, 0.36, uv.y)) * (1.0 - innerCore * 0.95);
-    // Erase bright halo around hair edges
     float isHairHalo = smoothstep(0.22, 0.40, rawLuma) * step(0.68, uv.y) * (1.0 - innerCore);
 
     float bgKill = max(max(isWarmBg, isSideGapBg), max(isLowerBokeh, isHairHalo));
@@ -139,12 +138,12 @@ export const PORTRAIT_FRAGMENT_SHADER = /* glsl */ `
     float mono = mix(graded, sCurve, 0.48);
 
     // Lift dark navy pinstripe suit & facial clarity slightly off pure black void
-    float suitLift = smoothstep(0.02, 0.20, rawLuma) * 0.11 * innerCore;
-    float faceLift = (1.0 - smoothstep(0.0, 0.14, length((uv - vec2(0.495, 0.785)) / vec2(0.85, 1.1)))) * 0.085;
+    float suitLift = smoothstep(0.02, 0.20, rawLuma) * 0.12 * innerCore;
+    float faceLift = (1.0 - smoothstep(0.0, 0.14, length((uv - vec2(0.495, 0.785)) / vec2(0.85, 1.1)))) * 0.095;
     mono = clamp(mono + suitLift + faceLift, 0.0, 1.0);
 
-    // Subtle internal Sobel edge crispness (pinstripes, lapels, glasses, hands) — NO outer glow!
-    vec2 texel = 1.0 / uResolution;
+    // Subtle internal Sobel edge crispness (pinstripes, lapels, glasses, hands)
+    vec2 texel = 1.0 / max(uResolution, vec2(1.0));
     float tl = lumaOf(texture2D(uTexture, clamp(uv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
     float tr = lumaOf(texture2D(uTexture, clamp(uv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
     float bl = lumaOf(texture2D(uTexture, clamp(uv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
@@ -155,7 +154,6 @@ export const PORTRAIT_FRAGMENT_SHADER = /* glsl */ `
 
     vec2 rimDir = normalize(vec2(uPointer.x * 0.8 + 0.35, uPointer.y * 0.5 + 0.45));
     float rimAngle = clamp(dot(normalize(uv - vec2(0.49, 0.54) + 0.0001), rimDir) * 0.5 + 0.5, 0.0, 1.0);
-    // Gate edge highlight tightly inside innerCore so there is NEVER a bright halo around the silhouette
     float rimLight = edge * (0.14 + 0.22 * rimAngle) * innerCore;
 
     // Fine cyber-industrial scanline modulation
@@ -173,53 +171,5 @@ export const PORTRAIT_FRAGMENT_SHADER = /* glsl */ `
     if (alpha < 0.015) discard;
 
     gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), alpha);
-  }
-`;
-
-export const GRID_VERTEX_SHADER = /* glsl */ `
-  varying vec2 vWorldPos;
-  varying float vDist;
-
-  void main() {
-    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-    vWorldPos = worldPosition.xz;
-    vDist = length(cameraPosition - worldPosition.xyz);
-    gl_Position = projectionMatrix * viewMatrix * worldPosition;
-  }
-`;
-
-export const GRID_FRAGMENT_SHADER = /* glsl */ `
-  uniform float uTime;
-  uniform float uScrollZ;
-  uniform float uIntensity;
-
-  varying vec2 vWorldPos;
-  varying float vDist;
-
-  void main() {
-    vec2 coord = vec2(vWorldPos.x, vWorldPos.y - uScrollZ);
-
-    // Primary crisp architectural floor grid (spacing = 1.25 units)
-    vec2 fw1 = max(fwidth(coord / 1.25), vec2(0.012));
-    vec2 g1 = abs(fract(coord / 1.25 - 0.5) - 0.5) / (fw1 * 1.45);
-    float line1 = 1.0 - min(min(g1.x, g1.y), 1.0);
-
-    // Major cross grid every 4 cells
-    vec2 fw2 = max(fwidth(coord / 5.0), vec2(0.008));
-    vec2 g2 = abs(fract(coord / 5.0 - 0.5) - 0.5) / (fw2 * 1.8);
-    float line2 = 1.0 - min(min(g2.x, g2.y), 1.0);
-
-    // Subtle distance wave pulse traveling down the perspective floor
-    float wave = smoothstep(0.86, 1.0, sin(coord.y * 0.16 + uTime * 1.25));
-
-    float grid = line1 * 0.36 + line2 * 0.72 + (line1 * wave * 0.34);
-
-    // Smooth perspective horizon fade into pure #000000
-    float fade = exp(-vDist * 0.042) * smoothstep(42.0, 2.5, vDist);
-
-    float intensity = grid * fade * uIntensity;
-    if (intensity < 0.01) discard;
-
-    gl_FragColor = vec4(vec3(1.0), clamp(intensity, 0.0, 0.92));
   }
 `;
