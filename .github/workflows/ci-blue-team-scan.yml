@@ -1,0 +1,149 @@
+name: Blue Team Security & Production Defense Scan
+
+on:
+  push:
+    branches: [main, master, "release/**", "compliance-fixes"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blue-team-scan-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep-sast:
+    name: Semgrep (Security Audit, Secrets & Stack Rules)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run Semgrep SAST & stack-aware rule packs
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIGS=(
+            --config p/security-audit
+            --config p/secrets
+            --config p/owasp-top-ten
+          )
+          if [ -f "package.json" ]; then
+            CONFIGS+=(--config p/javascript --config p/typescript)
+          fi
+          if [ -f "next.config.js" ] || [ -f "next.config.mjs" ] || [ -f "next.config.ts" ]; then
+            CONFIGS+=(--config p/nextjs --config p/react)
+          elif [ -f "package.json" ] && grep -q '"react"' package.json; then
+            CONFIGS+=(--config p/react)
+          fi
+          if [ -f "requirements.txt" ] || [ -f "pyproject.toml" ]; then
+            CONFIGS+=(--config p/python)
+          fi
+          if [ -f "go.mod" ]; then
+            CONFIGS+=(--config p/golang)
+          fi
+          if [ -f "Dockerfile" ] || find . -maxdepth 3 -name "Dockerfile*" | grep -q .; then
+            CONFIGS+=(--config p/dockerfile)
+          fi
+          if find . -maxdepth 3 \( -path "*/k8s/*.yml" -o -path "*/k8s/*.yaml" -o -path "*/manifests/*.yaml" \) | grep -q .; then
+            CONFIGS+=(--config p/kubernetes)
+          fi
+          uvx semgrep scan "${CONFIGS[@]}" --error --metrics=off .
+
+  secrets-scan:
+    name: Secrets Scan (Gitleaks + TruffleHog)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secrets scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run TruffleHog verified & unknown secrets scan (diff)
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '' && github.event.before != '0000000000000000000000000000000000000000')
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
+          head: ${{ github.event.pull_request.head.sha || github.sha }}
+          extra_args: --results=verified,unknown --fail
+
+      - name: Run TruffleHog verified & unknown secrets scan (full repo)
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.event.before == '' || github.event.before == '0000000000000000000000000000000000000000'))
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          extra_args: --results=verified,unknown --fail
+
+  dependency-audit:
+    name: Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (when package.json exists)
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Audit JavaScript / Node dependencies
+        if: hashFiles('package.json') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "pnpm-lock.yaml" ]; then
+            corepack enable
+            pnpm audit --audit-level=high
+          elif [ -f "package-lock.json" ]; then
+            npm audit --audit-level=high
+          elif [ -f "yarn.lock" ]; then
+            yarn audit --level high
+          else
+            echo "::warning::No JS lockfile detected — add a lockfile for deterministic audits."
+            npm audit --package-lock-only --audit-level=high || true
+          fi
+
+      - name: Audit Python dependencies (when requirements.txt or pyproject.toml exists)
+        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run pip-audit via uvx
+        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "requirements.txt" ]; then
+            uvx pip-audit -r requirements.txt
+          else
+            uvx pip-audit
+          fi
+
+      - name: Audit Go dependencies (when go.mod exists)
+        if: hashFiles('go.mod') != ''
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run govulncheck
+        if: hashFiles('go.mod') != ''
+        shell: bash
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+      - name: Audit Rust dependencies (when Cargo.lock exists)
+        if: hashFiles('Cargo.lock') != ''
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

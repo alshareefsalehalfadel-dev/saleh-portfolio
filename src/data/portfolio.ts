@@ -112,8 +112,8 @@ export const PROJECTS: ProjectItem[] = [
     info: 'AASTMT Computer Engineering graduation project: autonomous loitering drone engineered for terminal target-locking and direct-impact wildfire suppression.',
     role: 'Embedded Systems · Computer Vision · Hardware',
     stack: ['Embedded C/C++', 'Computer Vision', 'Flight Control', 'Autonomous Guidance'],
-    liveUrl: null,
-    liveLabel: null,
+    liveUrl: 'https://github.com/alshareefsalehalfadel-dev/fire-drone',
+    liveLabel: 'VIEW GITHUB REPO',
     highlights: [
       'Autonomous loitering mission profile designed for rapid wildfire hotspot detection.',
       'Real-time onboard computer vision pipeline performing terminal target-locking.',
@@ -133,8 +133,8 @@ export const PROJECTS: ProjectItem[] = [
     info: 'Custom autoregressive transformer built and trained from first principles in PyTorch on CUDA with convergence loss telemetry.',
     role: 'Deep Learning · PyTorch · CUDA',
     stack: ['PyTorch', 'CUDA', 'Transformer Architecture', 'Autoregressive LM'],
-    liveUrl: null,
-    liveLabel: null,
+    liveUrl: 'https://github.com/alshareefsalehalfadel-dev/mini-gpt',
+    liveLabel: 'VIEW GITHUB REPO',
     highlights: [
       'Implemented multi-head causal self-attention, layer normalization, and positional embeddings from scratch.',
       'GPU-accelerated CUDA training pipeline with batched tokenization and gradient optimization.',

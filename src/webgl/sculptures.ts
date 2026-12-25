@@ -128,7 +128,6 @@ function buildVelvexSculpture(m: ReturnType<typeof createMaterials>): SculptureB
       group.rotation.x = pointer.y * 0.14;
       ring1.rotation.z = time * 0.38;
       ring2.rotation.z = -time * 0.24;
-      group.position.y = Math.sin(time * 0.9) * 0.08;
     },
   };
 }
@@ -378,7 +377,6 @@ function buildDroneSculpture(m: ReturnType<typeof createMaterials>): SculptureBu
     update: (time, dt, pointer) => {
       group.rotation.y = time * 0.28 + pointer.x * 0.35;
       group.rotation.x = 0.22 + Math.sin(time * 1.1) * 0.05 + pointer.y * 0.14;
-      group.position.y = 0.18 + Math.sin(time * 1.4) * 0.12;
       rotors.forEach((r, idx) => {
         r.rotation.y += (idx % 2 === 0 ? 1 : -1) * dt * 18.0;
       });

@@ -470,8 +470,15 @@ export function initPortfolioScene(
         bundle.group.visible = w > 0.015;
         if (bundle.group.visible) {
           const off = getTargetOffset(i);
+          const bob = reducedMotion
+            ? 0
+            : i === 1
+              ? Math.sin(time * 0.9) * 0.08
+              : i === 4
+                ? Math.sin(time * 1.4) * 0.12
+                : 0;
           bundle.group.position.x += (off.x - bundle.group.position.x) * 0.1;
-          bundle.group.position.y += (off.y - bundle.group.position.y) * 0.1;
+          bundle.group.position.y += (off.y + bob - bundle.group.position.y) * 0.1;
           bundle.group.scale.setScalar(off.scale * (0.7 + 0.3 * w));
           bundle.update(reducedMotion ? 0.4 : time, reducedMotion ? 0 : dt, currentPointer);
         }
