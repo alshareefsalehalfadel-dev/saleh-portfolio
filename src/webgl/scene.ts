@@ -155,28 +155,32 @@ export function initPortfolioScene(
     );
     camera.position.set(0, 0.72, 7.2);
 
-    // High-contrast monochrome studio lighting rig (strong white rim + crisp key + subtle front fill)
-    const ambient = new THREE.AmbientLight(0xffffff, 0.16);
+    // High-contrast monochrome studio lighting rig tailored for matte obsidian bust + Velvex hoodie
+    const ambient = new THREE.AmbientLight(0xffffff, 0.14);
     scene.add(ambient);
 
-    const frontFill = new THREE.DirectionalLight(0xffffff, 1.8);
-    frontFill.position.set(0, 1.5, 7);
+    const frontFill = new THREE.DirectionalLight(0xffffff, 1.05);
+    frontFill.position.set(0, 1.2, 6.8);
     scene.add(frontFill);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 5.2);
-    keyLight.position.set(5.5, 7.5, 6.5);
+    keyLight.position.set(4.8, 6.4, 5.8);
     scene.add(keyLight);
 
-    const primaryRim = new THREE.DirectionalLight(0xffffff, 6.8);
-    primaryRim.position.set(-7.5, 5.0, -5.5);
+    const primaryRim = new THREE.DirectionalLight(0xffffff, 8.2);
+    primaryRim.position.set(-6.8, 4.8, -5.0);
     scene.add(primaryRim);
 
-    const edgeRim = new THREE.PointLight(0xffffff, 62, 34);
-    edgeRim.position.set(6.0, -2.0, -4.5);
+    const secondaryRim = new THREE.DirectionalLight(0xffffff, 5.8);
+    secondaryRim.position.set(6.2, 3.6, -5.2);
+    scene.add(secondaryRim);
+
+    const edgeRim = new THREE.PointLight(0xffffff, 60, 34);
+    edgeRim.position.set(5.8, -2.2, -4.2);
     scene.add(edgeRim);
 
-    const topSpec = new THREE.SpotLight(0xffffff, 78, 36, Math.PI / 4, 0.42);
-    topSpec.position.set(0, 10, 3);
+    const topSpec = new THREE.SpotLight(0xffffff, 82, 36, Math.PI / 4, 0.42);
+    topSpec.position.set(0, 9.5, 2.5);
     scene.add(topSpec);
 
     // Perspective Wireframe Floor Grid
@@ -258,12 +262,12 @@ export function initPortfolioScene(
     function getTargetOffset(stationIdx: number): { x: number; y: number; scale: number } {
       const w = window.innerWidth;
       if (w <= 1024) {
-        if (stationIdx === 0) return { x: 0, y: 1.0, scale: 0.49 };
+        if (stationIdx === 0) return { x: 0, y: 1.08, scale: 0.58 };
         if (stationIdx >= 6) return { x: 0, y: 0.45, scale: 0.68 };
         if (stationIdx === 1) return { x: 0, y: 1.65, scale: 0.44 };
         return { x: 0, y: 1.62, scale: 0.34 };
       }
-      if (stationIdx === 0) return { x: 1.98, y: 0.16, scale: 1.0 };
+      if (stationIdx === 0) return { x: 1.94, y: 0.08, scale: 1.0 };
       if (stationIdx === 1) return { x: 2.22, y: 0.12, scale: 1.0 };
       if (stationIdx === 2) return { x: -2.08, y: 0.1, scale: 0.78 };
       if (stationIdx === 3) return { x: 2.2, y: 0.08, scale: 0.86 };
@@ -310,7 +314,7 @@ export function initPortfolioScene(
       callbacks.onReady();
     };
 
-    // 1. Load Station [00] Blender 2.5D Sculpted Hero Portrait GLB
+    // 1. Load Station [00] Sculpted Chest-Up Obsidian Bust GLB
     gltfLoader.load(
       HERO_MODEL_URL,
       (gltf) => {
@@ -320,18 +324,32 @@ export function initPortfolioScene(
           if (!(child instanceof THREE.Mesh)) return;
           child.castShadow = false;
           child.receiveShadow = false;
-          const mats = Array.isArray(child.material) ? child.material : [child.material];
-          mats.forEach((mat) => {
-            if (mat instanceof THREE.MeshStandardMaterial && mat.map) {
-              mat.map.colorSpace = THREE.SRGBColorSpace;
-              mat.map.wrapS = THREE.ClampToEdgeWrapping;
-              mat.map.wrapT = THREE.ClampToEdgeWrapping;
-              mat.map.needsUpdate = true;
-            }
-          });
+          if (child.name.toLowerCase().includes('lens')) {
+            child.material = new THREE.MeshStandardMaterial({
+              color: 0x050507,
+              roughness: 0.08,
+              metalness: 0.28,
+              transparent: true,
+              opacity: 0.38,
+              side: THREE.DoubleSide,
+            });
+          } else if (child.name.toLowerCase().includes('glasses')) {
+            child.material = new THREE.MeshStandardMaterial({
+              color: 0x070709,
+              roughness: 0.24,
+              metalness: 0.85,
+            });
+          } else {
+            child.material = new THREE.MeshStandardMaterial({
+              color: 0x121214,
+              roughness: 0.72,
+              metalness: 0.15,
+              side: THREE.FrontSide,
+            });
+          }
         });
 
-        const normalizedHero = normalizeAndCenter(root, 4.15);
+        const normalizedHero = normalizeAndCenter(root, 3.65);
         heroGroup.add(normalizedHero);
         heroLoadedPct = 100;
         reportCombinedProgress();
@@ -459,11 +477,12 @@ export function initPortfolioScene(
         heroGroup.position.y += (heroOff.y - heroGroup.position.y) * 0.1;
         heroGroup.scale.setScalar(heroOff.scale * (0.92 + 0.08 * heroW));
 
-        // Constrained ±30° cursor orbit on the sculpted 3D portrait monolith
+        // Smooth ±30° cursor orbit + gentle scroll-linked yaw handoff into Station [01]
+        const scrollTwist = Math.min(1, scrollProgress * 6.5) * 0.48;
         const targetRotY = THREE.MathUtils.clamp(
-          currentPointer.x * MAX_HERO_ORBIT_Y + (reducedMotion ? 0 : Math.sin(time * 0.45) * 0.06),
-          -MAX_HERO_ORBIT_Y,
-          MAX_HERO_ORBIT_Y
+          currentPointer.x * MAX_HERO_ORBIT_Y + scrollTwist + (reducedMotion ? 0 : Math.sin(time * 0.42) * 0.08),
+          -MAX_HERO_ORBIT_Y - 0.35,
+          MAX_HERO_ORBIT_Y + 0.55
         );
         const targetRotX = THREE.MathUtils.clamp(
           -currentPointer.y * MAX_HERO_ORBIT_X,
