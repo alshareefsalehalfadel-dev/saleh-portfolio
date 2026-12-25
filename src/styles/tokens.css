@@ -1,0 +1,44 @@
+:root {
+  /* Strict High-Contrast Monochrome Palette */
+  --bg: #000000;
+  --surface: #070707;
+  --surface-elevated: #0e0e0e;
+  --surface-scrim: rgba(0, 0, 0, 0.88);
+  --ink-primary: #ffffff;
+  --ink-body: #e5e5e5;
+  --ink-label: #c4c4c4;
+  --line: rgba(255, 255, 255, 0.22);
+  --line-strong: rgba(255, 255, 255, 0.72);
+  --line-solid: #ffffff;
+
+  /* Max 2 Fonts */
+  --font-display: 'Doto', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Brutalist Zero-Radius Geometry */
+  --radius: 0px;
+
+  /* Spacing & Layout */
+  --hud-pad-x: clamp(16px, 2.8vw, 40px);
+  --hud-pad-y: clamp(14px, 2.2vw, 28px);
+  --section-pad-x: clamp(20px, 5vw, 72px);
+  --content-max: 1440px;
+
+  /* Emil Kowalski Motion Curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-ui: 180ms;
+  --dur-enter: 220ms;
+  --dur-modal-in: 240ms;
+  --dur-modal-out: 180ms;
+
+  /* Layers */
+  --z-canvas: 0;
+  --z-crt: 10;
+  --z-content: 20;
+  --z-hud: 40;
+  --z-modal: 60;
+  --z-menu: 70;
+  --z-preloader: 100;
+}

@@ -1,0 +1,572 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
+---
+
+<Layout>
+  <!-- Preloader -->
+  <div id="preloader" class="preloader" role="status" aria-live="polite" aria-label="Loading portfolio">
+    <div class="preloader__frame">
+      <div class="preloader__header">
+        <span>LOADING</span>
+        <span id="preloader-pct">00%</span>
+      </div>
+      <div class="preloader__bar">
+        <div id="preloader-fill" class="preloader__fill"></div>
+      </div>
+      <div class="preloader__meta">
+        <span>{IDENTITY.hudBrand} {IDENTITY.hudMeta}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Full-Viewport WebGL Canvas -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+  <!-- Static Fallback Perspective Grid (only when WebGL unavailable or ?static=1) -->
+  <div class="static-grid-bg" aria-hidden="true"></div>
+
+  <!-- Subtle CRT Scanline + Transition Glitch Flash -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+  <div id="crt-glitch-flash" class="crt-glitch-flash" data-glitch="idle" aria-hidden="true"></div>
+
+  <!-- Persistent Minimal Corner HUD -->
+  <header class="hud" aria-label="Site navigation and status">
+    <div class="hud__row">
+      <a href="#station-00" class="hud__brand" data-scroll-to="station-00">
+        <span class="hud__brand-name">{IDENTITY.hudBrand}</span>
+        <span class="hud__brand-meta">{IDENTITY.hudMeta}</span>
+      </a>
+
+      <div class="hud__controls">
+        <div id="hud-counter" class="hud__counter" aria-live="polite">
+          STATION [00 / 07]
+        </div>
+        <button
+          id="menu-open-btn"
+          type="button"
+          class="hud__menu-btn"
+          aria-expanded="false"
+          aria-controls="nav-menu"
+        >
+          [ MENU ]
+        </button>
+      </div>
+    </div>
+
+    <div class="hud__row hud__row--bottom">
+      <nav class="hud__jump" aria-label="Project quick jump">
+        {PROJECTS.map((project) => (
+          <button
+            type="button"
+            class="hud__jump-btn"
+            data-jump-station={project.stationNumber}
+            data-scroll-to={`station-${project.stationNumber}`}
+            aria-label={`Jump to project ${project.index}: ${project.title}`}
+          >
+            [{project.index}]
+          </button>
+        ))}
+      </nav>
+
+      <div class="hud__scroll" aria-hidden="true">
+        <span id="hud-scroll-pct">00%</span>
+        <div class="hud__scroll-track">
+          <div id="hud-scroll-bar" class="hud__scroll-bar"></div>
+        </div>
+        <span>SCROLL</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fullscreen Brutalist Navigation Menu -->
+  <div
+    id="nav-menu"
+    class="nav-menu"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Portfolio navigation menu"
+    aria-hidden="true"
+  >
+    <div class="nav-menu__top">
+      <span class="nav-menu__label">// SYSTEM INDEX // SELECT STATION</span>
+      <button id="menu-close-btn" type="button" class="btn btn--primary">
+        [ CLOSE // ESC ]
+      </button>
+    </div>
+
+    <ul class="nav-menu__list">
+      {STATIONS.map((station) => (
+        <li class="nav-menu__item">
+          <button
+            type="button"
+            class="nav-menu__link"
+            data-menu-scroll={station.id}
+          >
+            <span class="nav-menu__num">[{station.number}]</span>
+            <span class="nav-menu__text">{station.label}</span>
+            <span class="nav-menu__arrow" aria-hidden="true">&gt;</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+
+    <div class="nav-menu__footer">
+      <span>{IDENTITY.email}</span>
+      <div class="nav-menu__socials">
+        <a
+          href={IDENTITY.links.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="nav-menu__social"
+        >
+          LINKEDIN ↗
+        </a>
+        <a
+          href={IDENTITY.links.instagram}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="nav-menu__social"
+        >
+          INSTAGRAM ↗
+        </a>
+        <a
+          href={IDENTITY.links.syntech}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="nav-menu__social"
+        >
+          SYNTECH ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Scroll-Choreographed Stations -->
+  <main id="main-content">
+    <!-- STATION 00: HERO -->
+    <section
+      id="station-00"
+      class="station station--hero"
+      data-station-index="0"
+      aria-label="Introduction"
+    >
+      <div class="station__inner hero__grid">
+        <div class="hero__content station-glitch-target">
+          <p class="hero__eyebrow">AASTMT // CO-FOUNDER OF SYNTECH</p>
+          <h1 class="hero__title display-title">{IDENTITY.name}</h1>
+          <p class="hero__desc">
+            Computer Engineering student at the{' '}
+            <strong>Arab Academy for Science, Technology and Maritime Transport (AASTMT)</strong>{' '}
+            and <strong>Co-Founder of SynTech</strong>. Engineering bold 3D web experiences,
+            hardened full-stack systems, and AI-powered products.
+          </p>
+          <div class="hero__actions">
+            <a href="#station-01" class="btn btn--primary" data-scroll-to="station-01">
+              &gt; EXPLORE WORK
+            </a>
+            <a href="#station-07" class="btn btn--secondary" data-scroll-to="station-07">
+              [ CONTACT ]
+            </a>
+          </div>
+        </div>
+
+        <div class="hero__spacer">
+          <!-- Static fallback ONLY rendered if WebGL is unavailable or ?static=1 -->
+          <div class="static-hero-portrait">
+            <div class="static-hero-portrait__inner">
+              <img
+                src={IDENTITY.portraitPath}
+                alt={IDENTITY.portraitAlt}
+                width="960"
+                height="1280"
+                loading="eager"
+                decoding="sync"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATIONS 01–05: SELECTED WORK -->
+    {PROJECTS.map((project, idx) => {
+      const stationIdx = idx + 1;
+      const isEven = stationIdx % 2 === 0;
+      return (
+        <section
+          id={`station-${project.stationNumber}`}
+          class={`station station--project ${isEven ? 'station--project-even' : ''}`}
+          data-station-index={stationIdx}
+          aria-label={`Project ${project.index}: ${project.title}`}
+        >
+          <div class="station__inner project-layout">
+            <article class="project-panel station-glitch-target">
+              <div class="project-panel__meta-top">
+                <span>PROJECT {project.index} / 05</span>
+                <span class="project-panel__status">{project.status}</span>
+              </div>
+
+              <h2 class="project-panel__title display-title">{project.title}</h2>
+
+              <div class="project-rows">
+                <div class="project-row">
+                  <span class="project-row__label">INFO</span>
+                  <p class="project-row__value">{project.info}</p>
+                </div>
+
+                <div class="project-row">
+                  <span class="project-row__label">ROLE</span>
+                  <p class="project-row__value project-row__value--role">{project.role}</p>
+                </div>
+
+                <div class="project-row">
+                  <span class="project-row__label">STACK</span>
+                  <ul class="stack-list">
+                    {project.stack.map((tech) => (
+                      <li class="stack-tag">{tech}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div class="project-panel__actions">
+                <button
+                  type="button"
+                  class="btn btn--primary"
+                  data-open-project={project.id}
+                >
+                  &gt; OPEN PROJECT
+                </button>
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn--secondary"
+                  >
+                    {project.liveLabel} ↗
+                  </a>
+                )}
+              </div>
+            </article>
+
+            <div class="project-stage">
+              <!-- Minimalist brutalist SVG schematic fallback shown ONLY in static mode -->
+              <div class="static-project-wire" aria-hidden="true">
+                {project.sculptureId === 'velvex' && (
+                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
+                    <polygon points="120,18 152,32 162,62 198,84 182,162 150,152 146,184 94,184 90,152 58,162 42,84 78,62 88,32" />
+                    <ellipse cx="120" cy="112" rx="92" ry="26" stroke-dasharray="4 4" opacity="0.65" />
+                    <rect x="96" y="76" width="48" height="16" fill="#FFFFFF" />
+                  </svg>
+                )}
+                {project.sculptureId === 'syntech' && (
+                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
+                    <rect x="52" y="32" width="136" height="136" />
+                    <polygon points="120,44 172,100 120,156 68,100" />
+                    <polygon points="120,66 150,100 120,134 90,100" stroke-dasharray="3 3" />
+                    <circle cx="120" cy="100" r="10" fill="#FFFFFF" />
+                  </svg>
+                )}
+                {project.sculptureId === 'estate' && (
+                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
+                    <polygon points="48,142 120,168 192,142 120,116" />
+                    <polygon points="48,112 120,138 192,112 120,86" />
+                    <polygon points="48,82 120,108 192,82 120,56" />
+                    <polygon points="48,52 120,78 192,52 120,26" />
+                    <line x1="48" y1="52" x2="48" y2="142" opacity="0.55" />
+                    <line x1="192" y1="52" x2="192" y2="142" opacity="0.55" />
+                    <line x1="120" y1="78" x2="120" y2="168" opacity="0.55" />
+                  </svg>
+                )}
+                {project.sculptureId === 'drone' && (
+                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
+                    <line x1="62" y1="58" x2="178" y2="142" />
+                    <line x1="178" y1="58" x2="62" y2="142" />
+                    <circle cx="62" cy="58" r="24" />
+                    <circle cx="178" cy="58" r="24" />
+                    <circle cx="62" cy="142" r="24" />
+                    <circle cx="178" cy="142" r="24" />
+                    <rect x="98" y="80" width="44" height="40" fill="#000000" />
+                    <circle cx="120" cy="100" r="8" fill="#FFFFFF" />
+                  </svg>
+                )}
+                {project.sculptureId === 'minigpt' && (
+                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
+                    <rect x="44" y="34" width="152" height="22" />
+                    <rect x="44" y="74" width="152" height="22" />
+                    <rect x="44" y="114" width="152" height="22" />
+                    <polyline points="48,176 80,154 116,146 156,143 196,141" stroke-width="2" />
+                    <line x1="76" y1="56" x2="76" y2="74" opacity="0.6" />
+                    <line x1="120" y1="56" x2="164" y2="74" opacity="0.6" />
+                    <line x1="164" y1="96" x2="76" y2="114" opacity="0.6" />
+                  </svg>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    })}
+
+    <!-- STATION 06: ABOUT ME & WHO I WORK WITH -->
+    <section
+      id="station-06"
+      class="station station--about"
+      data-station-index="6"
+      aria-label="About me and who I work with"
+    >
+      <div class="station__inner about-grid">
+        <article class="about-panel station-glitch-target">
+          <div>
+            <p class="about-panel__index">STATION [06 // A] — PROFILE</p>
+            <h2 class="about-panel__title display-title" style="margin:16px 0 14px;">
+              about me.
+            </h2>
+            <p class="about-panel__body">
+              {ABOUT.intro} Backed by <strong>AI Certifications from Anthropic, Google, and Cisco</strong>.
+            </p>
+          </div>
+
+          <div>
+            <button
+              id="credentials-toggle-btn"
+              type="button"
+              class="btn btn--secondary credentials-toggle"
+              aria-expanded="false"
+              aria-controls="credentials-drawer"
+            >
+              &gt; LEARN MORE
+            </button>
+
+            <div id="credentials-drawer" class="credentials-drawer" aria-hidden="true">
+              <div class="credentials-drawer__inner">
+                <ul class="credentials-list">
+                  {ABOUT.credentials.map((cred) => (
+                    <li class="credentials-item">
+                      <span class="credentials-item__issuer">{cred.issuer}</span>
+                      <div>
+                        <p class="credentials-item__title">{cred.title}</p>
+                        <p class="credentials-item__detail">{cred.detail}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="about-panel station-glitch-target">
+          <div>
+            <p class="about-panel__index">STATION [06 // B] — COLLABORATION</p>
+            <h2 class="about-panel__title display-title" style="margin:16px 0 14px;">
+              who i work with.
+            </h2>
+            <p class="about-panel__body">{ABOUT.whoIWorkWith}</p>
+          </div>
+
+          <ul class="about-pillars">
+            <li>
+              <span>01 // FOUNDERS</span>
+              <span>MVP TO LAUNCH</span>
+            </li>
+            <li>
+              <span>02 // STARTUPS</span>
+              <span>3D + FULL-STACK</span>
+            </li>
+            <li>
+              <span>03 // BRANDS</span>
+              <span>FLAGSHIP WEB</span>
+            </li>
+            <li>
+              <span>04 // SYNTECH</span>
+              <span>AI WORKFLOWS</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- STATION 07: CONTACT -->
+    <section
+      id="station-07"
+      class="station station--contact"
+      data-station-index="7"
+      aria-label="Contact"
+    >
+      <div class="station__inner">
+        <div class="contact-panel station-glitch-target">
+          <div class="contact-panel__top">
+            <p class="contact-panel__index">STATION [07 / 07] — TERMINAL CONTACT</p>
+            <h2 class="contact-panel__title display-title">
+              let&apos;s talk about your next project.
+            </h2>
+            <p class="contact-panel__sub">fill a quick form and I reach out in 24hrs</p>
+          </div>
+
+          <div class="contact-grid">
+            <form id="contact-form" class="contact-form" novalidate>
+              <div class="field field--hp" aria-hidden="true">
+                <label for="contact-website">Website</label>
+                <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <div class="field">
+                <label for="contact-name" class="field__label">NAME</label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  class="field__input"
+                  placeholder="Your name or company"
+                  required
+                  autocomplete="name"
+                />
+              </div>
+
+              <div class="field">
+                <label for="contact-email" class="field__label">EMAIL</label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  class="field__input"
+                  placeholder="you@domain.com"
+                  required
+                  autocomplete="email"
+                />
+              </div>
+
+              <div class="field">
+                <label for="contact-message" class="field__label">PROJECT BRIEF</label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  class="field__input"
+                  placeholder="Scope, goals, timeline..."
+                  required
+                ></textarea>
+              </div>
+
+              <div class="hero__actions">
+                <button type="submit" class="btn btn--primary">
+                  &gt; SEND BRIEF
+                </button>
+              </div>
+
+              <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="contact-direct">
+              <div class="copy-block">
+                <p class="copy-block__label">EMAIL</p>
+                <p class="copy-block__value">{IDENTITY.email}</p>
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  data-copy-value={IDENTITY.email}
+                  data-copy-label="COPY EMAIL"
+                >
+                  [ COPY EMAIL ]
+                </button>
+              </div>
+
+              <div class="copy-block">
+                <p class="copy-block__label">PHONE</p>
+                <p class="copy-block__value">{IDENTITY.phone}</p>
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  data-copy-value={IDENTITY.phone}
+                  data-copy-label="COPY PHONE"
+                >
+                  [ COPY PHONE ]
+                </button>
+              </div>
+
+              <ul class="terminal-links">
+                <li>
+                  <a
+                    href={IDENTITY.links.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="terminal-link"
+                  >
+                    <span>&gt; LINKEDIN</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={IDENTITY.links.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="terminal-link"
+                  >
+                    <span>&gt; INSTAGRAM</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={IDENTITY.links.syntech}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="terminal-link"
+                  >
+                    <span>&gt; SYNTECH (@SYNTECH.SY)</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <footer class="site-footer">
+            <span>{IDENTITY.hudBrand} {IDENTITY.hudMeta}</span>
+            <span>AASTMT // SYNTECH</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Project Dossier Modal -->
+  <div
+    id="project-modal-backdrop"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    aria-hidden="true"
+  >
+    <div id="project-modal" class="modal">
+      <div class="modal__top">
+        <span id="modal-meta" class="modal__meta">PROJECT 01 / 05</span>
+        <button id="modal-close-btn" type="button" class="btn btn--secondary">
+          [ CLOSE // ESC ]
+        </button>
+      </div>
+
+      <h3 id="modal-title" class="modal__title"></h3>
+      <p id="modal-desc" class="modal__desc"></p>
+
+      <p class="modal__section-label">ROLE</p>
+      <p id="modal-role" class="project-row__value project-row__value--role"></p>
+
+      <p class="modal__section-label">STACK</p>
+      <ul id="modal-stack" class="stack-list"></ul>
+
+      <p class="modal__section-label">KEY ARCHITECTURE</p>
+      <ul id="modal-highlights" class="modal__highlights"></ul>
+
+      <div id="modal-actions" class="modal__actions"></div>
+    </div>
+  </div>
+
+  <script>
+    import '../scripts/main';
+  </script>
+</Layout>
