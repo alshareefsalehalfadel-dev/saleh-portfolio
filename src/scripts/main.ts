@@ -15,6 +15,8 @@ declare global {
       activeStation: number;
       ready: boolean;
       framesRendered: number;
+      heroModelLoaded: boolean;
+      velvexModelLoaded: boolean;
     };
   }
 }
@@ -26,6 +28,8 @@ const state: {
   activeStation: number;
   ready: boolean;
   framesRendered: number;
+  heroModelLoaded: boolean;
+  velvexModelLoaded: boolean;
 } = {
   webglActive: false,
   backend: 'static',
@@ -33,6 +37,8 @@ const state: {
   activeStation: 0,
   ready: false,
   framesRendered: 0,
+  heroModelLoaded: false,
+  velvexModelLoaded: false,
 };
 window.__SALEH_PORTFOLIO__ = state;
 
@@ -74,7 +80,7 @@ function dismissPreloader() {
 }
 
 // Hard safety cap so preloader never stalls on slow connections or headless environments
-const preloaderCapTimer = window.setTimeout(dismissPreloader, 1100);
+const preloaderCapTimer = window.setTimeout(dismissPreloader, 3500);
 
 let glitchTimer = 0;
 function pulseGlitchUI() {
@@ -146,6 +152,10 @@ if (forceStatic) {
     },
     onFrame: (count) => {
       state.framesRendered = count;
+    },
+    onModelStatus: (model, loaded) => {
+      if (model === 'hero') state.heroModelLoaded = loaded;
+      if (model === 'velvex') state.velvexModelLoaded = loaded;
     },
     onError: (reason) => {
       lastInitError = reason;

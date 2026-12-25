@@ -50,84 +50,18 @@ function addEdges(
   return line;
 }
 
-function buildVelvexSculpture(m: ReturnType<typeof createMaterials>): SculptureBundle {
+function buildVelvexHolder(): SculptureBundle {
   const group = new THREE.Group();
-
-  // Faceted garment / hoodie torso silhouette via LatheGeometry
-  const pts: THREE.Vector2[] = [
-    new THREE.Vector2(0.01, -1.65),
-    new THREE.Vector2(0.82, -1.6),
-    new THREE.Vector2(0.92, -1.1),
-    new THREE.Vector2(0.86, -0.3),
-    new THREE.Vector2(1.08, 0.45),
-    new THREE.Vector2(1.16, 0.85),
-    new THREE.Vector2(0.76, 1.08),
-    new THREE.Vector2(0.42, 1.16),
-    new THREE.Vector2(0.56, 1.56),
-    new THREE.Vector2(0.26, 1.72),
-    new THREE.Vector2(0.01, 1.62),
-  ];
-
-  const torsoGeo = new THREE.LatheGeometry(pts, 20);
-  // Subtle drape/fold modulation
-  const pos = torsoGeo.attributes.position as THREE.BufferAttribute;
-  // Flatten torso for crisp front silhouette
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const fold = Math.sin(Math.atan2(z, x) * 6.0 + y * 1.4) * 0.035;
-    pos.setX(i, x * 1.16 + fold * 0.35);
-    pos.setZ(i, z * 0.46 + fold);
-  }
-  torsoGeo.computeVertexNormals();
-
-  const torsoMesh = new THREE.Mesh(torsoGeo, m.obsidian);
-  group.add(torsoMesh);
-
-  const wireCage = new THREE.LineSegments(new THREE.WireframeGeometry(torsoGeo), m.wireSubtle);
-  wireCage.scale.setScalar(1.03);
-  group.add(wireCage);
-
-  // Cleanly attached sleeves hanging down from shoulder seams
-  const sleeveGeo = new THREE.CylinderGeometry(0.25, 0.31, 1.55, 10, 3);
-  const leftSleeve = new THREE.Mesh(sleeveGeo, m.obsidian);
-  leftSleeve.position.set(-1.32, 0.06, -0.04);
-  leftSleeve.rotation.z = -0.22;
-  addEdges(leftSleeve, m.wireBright, 20);
-  group.add(leftSleeve);
-
-  const rightSleeve = new THREE.Mesh(sleeveGeo, m.obsidian);
-  rightSleeve.position.set(1.32, 0.06, -0.04);
-  rightSleeve.rotation.z = 0.22;
-  addEdges(rightSleeve, m.wireBright, 20);
-  group.add(rightSleeve);
-
-  // Dual orbiting measurement rings
-  const ring1Geo = new THREE.TorusGeometry(2.15, 0.018, 8, 96);
-  const ring1 = new THREE.Mesh(ring1Geo, m.chrome);
-  ring1.rotation.x = Math.PI * 0.42;
-  group.add(ring1);
-
-  const ring2Geo = new THREE.TorusGeometry(2.55, 0.012, 8, 96);
-  const ring2 = new THREE.Mesh(ring2Geo, m.satinWhite);
-  ring2.rotation.x = -Math.PI * 0.34;
-  ring2.rotation.y = 0.4;
-  group.add(ring2);
-
-  // Chest badge frame
-  const badge = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.08), m.chrome);
-  badge.position.set(0, 0.32, 0.56);
-  group.add(badge);
+  const modelAnchor = new THREE.Group();
+  modelAnchor.name = 'velvex-model-anchor';
+  group.add(modelAnchor);
 
   return {
     group,
     update: (time, _dt, pointer) => {
-      // Gentle front-facing oscillation so the hoodie silhouette stays iconic
-      group.rotation.y = Math.sin(time * 0.45) * 0.38 + pointer.x * 0.35;
-      group.rotation.x = pointer.y * 0.14;
-      ring1.rotation.z = time * 0.38;
-      ring2.rotation.z = -time * 0.24;
+      group.rotation.y = Math.sin(time * 0.42) * 0.48 + pointer.x * 0.36;
+      group.rotation.x = pointer.y * 0.12;
+      modelAnchor.position.y = Math.sin(time * 0.85) * 0.055;
     },
   };
 }
@@ -509,7 +443,7 @@ function buildBeaconSculpture(m: ReturnType<typeof createMaterials>): SculptureB
 export function createProjectSculptures() {
   const mats = createMaterials();
   return {
-    velvex: buildVelvexSculpture(mats),
+    velvex: buildVelvexHolder(),
     syntech: buildSyntechSculpture(mats),
     estate: buildEstateSculpture(mats),
     drone: buildDroneSculpture(mats),

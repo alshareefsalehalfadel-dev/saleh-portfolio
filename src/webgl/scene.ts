@@ -1,8 +1,5 @@
 import * as THREE from 'three';
-import {
-  PORTRAIT_FRAGMENT_SHADER,
-  PORTRAIT_VERTEX_SHADER,
-} from './shaders/portraitShader';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createProjectSculptures } from './sculptures';
 
 export type WebGLBackend = 'webgl2' | 'webgl1' | 'static';
@@ -19,20 +16,14 @@ export interface SceneCallbacks {
   onLoadProgress: (pct: number) => void;
   onReady: () => void;
   onFrame: (framesRendered: number) => void;
+  onModelStatus?: (model: 'hero' | 'velvex', loaded: boolean) => void;
   onError?: (reason: string) => void;
 }
 
-function createPlaceholderTexture(): THREE.DataTexture {
-  const data = new Uint8Array([0, 0, 0, 255]);
-  const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-  tex.generateMipmaps = false;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.needsUpdate = true;
-  return tex;
-}
+const HERO_MODEL_URL = '/models/saleh-hero.glb';
+const VELVEX_MODEL_URL = '/models/velvex-hoodie.glb';
+const MAX_HERO_ORBIT_Y = Math.PI / 6; // ±30°
+const MAX_HERO_ORBIT_X = 0.22;
 
 function createResilientRenderer(canvas: HTMLCanvasElement): {
   renderer: THREE.WebGLRenderer | null;
@@ -40,7 +31,6 @@ function createResilientRenderer(canvas: HTMLCanvasElement): {
 } {
   let lastError: unknown = null;
 
-  // Attempt 1: default powerPreference + explicit failIfMajorPerformanceCaveat: false
   try {
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -55,7 +45,6 @@ function createResilientRenderer(canvas: HTMLCanvasElement): {
     console.warn('[saleh-portfolio] Primary WebGLRenderer init failed, retrying without antialias:', err);
   }
 
-  // Attempt 2: disable antialias for constrained/integrated GPUs
   try {
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -70,7 +59,6 @@ function createResilientRenderer(canvas: HTMLCanvasElement): {
     console.warn('[saleh-portfolio] Non-MSAA WebGLRenderer init failed, trying explicit context lookup:', err);
   }
 
-  // Attempt 3: explicit WebGL2 -> WebGL1 context acquisition
   try {
     const context =
       canvas.getContext('webgl2', {
@@ -105,49 +93,23 @@ function createResilientRenderer(canvas: HTMLCanvasElement): {
   }
 }
 
-function buildPortraitBrackets(width: number, height: number): THREE.LineSegments {
-  const hw = width * 0.56;
-  const hh = height * 0.54;
-  const c = 0.36;
-  const z = 0.08;
+function normalizeAndCenter(root: THREE.Object3D, targetHeight: number): THREE.Object3D {
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.sub(center);
 
-  const pts = [
-    // Top-left L
-    new THREE.Vector3(-hw, hh, z), new THREE.Vector3(-hw + c, hh, z),
-    new THREE.Vector3(-hw, hh, z), new THREE.Vector3(-hw, hh - c, z),
-    // Top-right L
-    new THREE.Vector3(hw, hh, z), new THREE.Vector3(hw - c, hh, z),
-    new THREE.Vector3(hw, hh, z), new THREE.Vector3(hw, hh - c, z),
-    // Bottom-left L
-    new THREE.Vector3(-hw, -hh, z), new THREE.Vector3(-hw + c, -hh, z),
-    new THREE.Vector3(-hw, -hh, z), new THREE.Vector3(-hw, -hh + c, z),
-    // Bottom-right L
-    new THREE.Vector3(hw, -hh, z), new THREE.Vector3(hw - c, -hh, z),
-    new THREE.Vector3(hw, -hh, z), new THREE.Vector3(hw, -hh + c, z),
+  const wrapper = new THREE.Group();
+  wrapper.add(root);
 
-    // Back depth frame corners
-    new THREE.Vector3(-hw, hh, -0.35), new THREE.Vector3(-hw, hh, z),
-    new THREE.Vector3(hw, hh, -0.35), new THREE.Vector3(hw, hh, z),
-    new THREE.Vector3(-hw, -hh, -0.35), new THREE.Vector3(-hw, -hh, z),
-    new THREE.Vector3(hw, -hh, -0.35), new THREE.Vector3(hw, -hh, z),
-
-    // Subtle horizontal crosshair ticks on left/right center
-    new THREE.Vector3(-hw - 0.18, 0, z), new THREE.Vector3(-hw + 0.14, 0, z),
-    new THREE.Vector3(hw - 0.14, 0, z), new THREE.Vector3(hw + 0.18, 0, z),
-  ];
-
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  const mat = new THREE.LineBasicMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.78,
-  });
-  return new THREE.LineSegments(geo, mat);
+  const maxH = Math.max(size.y, 0.001);
+  wrapper.scale.setScalar(targetHeight / maxH);
+  return wrapper;
 }
 
 export function initPortfolioScene(
   canvas: HTMLCanvasElement,
-  portraitUrl: string,
+  _portraitFallbackUrl: string,
   reducedMotion: boolean,
   callbacks: SceneCallbacks
 ): SceneController | null {
@@ -179,11 +141,11 @@ export function initPortfolioScene(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.32;
+    renderer.toneMappingExposure = 1.38;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
-    scene.fog = new THREE.FogExp2(0x000000, 0.03);
+    scene.fog = new THREE.FogExp2(0x000000, 0.028);
 
     const camera = new THREE.PerspectiveCamera(
       44,
@@ -193,27 +155,31 @@ export function initPortfolioScene(
     );
     camera.position.set(0, 0.72, 7.2);
 
-    // High-contrast 4-point Rim + Specular Lighting Rig so every 3D mesh pops off #000000
-    const ambient = new THREE.AmbientLight(0xffffff, 0.14);
+    // High-contrast monochrome studio lighting rig (strong white rim + crisp key + subtle front fill)
+    const ambient = new THREE.AmbientLight(0xffffff, 0.16);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 4.8);
-    keyLight.position.set(6, 8, 7);
+    const frontFill = new THREE.DirectionalLight(0xffffff, 1.8);
+    frontFill.position.set(0, 1.5, 7);
+    scene.add(frontFill);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 5.2);
+    keyLight.position.set(5.5, 7.5, 6.5);
     scene.add(keyLight);
 
-    const primaryRim = new THREE.DirectionalLight(0xffffff, 6.2);
-    primaryRim.position.set(-7, 5, -6);
+    const primaryRim = new THREE.DirectionalLight(0xffffff, 6.8);
+    primaryRim.position.set(-7.5, 5.0, -5.5);
     scene.add(primaryRim);
 
-    const edgeRim = new THREE.PointLight(0xffffff, 55, 32);
-    edgeRim.position.set(6, -2.5, -5);
+    const edgeRim = new THREE.PointLight(0xffffff, 62, 34);
+    edgeRim.position.set(6.0, -2.0, -4.5);
     scene.add(edgeRim);
 
-    const topSpec = new THREE.SpotLight(0xffffff, 72, 34, Math.PI / 4, 0.45);
+    const topSpec = new THREE.SpotLight(0xffffff, 78, 36, Math.PI / 4, 0.42);
     topSpec.position.set(0, 10, 3);
     scene.add(topSpec);
 
-    // Perspective Wireframe Floor Grid (crisp LineSegments for universal GPU/SwiftShader visibility)
+    // Perspective Wireframe Floor Grid
     const floorGroup = new THREE.Group();
     floorGroup.position.y = -2.15;
     const gridMain = new THREE.GridHelper(64, 40, 0x8a8a8a, 0x3a3a3a);
@@ -243,37 +209,9 @@ export function initPortfolioScene(
     );
     scene.add(floorGroup);
 
-    // Station 00 Hero Portrait Centerpiece (exact 3:4 ratio matching 810x1080 hero-portrait.jpg)
+    // Station 00 Hero 3D Portrait GLB Container
     const heroGroup = new THREE.Group();
-    const portraitWidth = 3.24;
-    const portraitHeight = 4.32;
-    const portraitGeo = new THREE.PlaneGeometry(portraitWidth, portraitHeight, 96, 128);
-    const placeholderTex = createPlaceholderTexture();
-
-    const portraitUniforms = {
-      uTexture: { value: placeholderTex as THREE.Texture },
-      uTime: { value: 0 },
-      uRelief: { value: reducedMotion ? 0.08 : 0.32 },
-      uGlitch: { value: 0 },
-      uOpacity: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
-      uResolution: { value: new THREE.Vector2(810, 1080) },
-    };
-
-    const portraitMat = new THREE.ShaderMaterial({
-      vertexShader: PORTRAIT_VERTEX_SHADER,
-      fragmentShader: PORTRAIT_FRAGMENT_SHADER,
-      uniforms: portraitUniforms,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-
-    const portraitMesh = new THREE.Mesh(portraitGeo, portraitMat);
-    heroGroup.add(portraitMesh);
-
-    const brackets = buildPortraitBrackets(portraitWidth, portraitHeight);
-    heroGroup.add(brackets);
+    heroGroup.name = 'station-00-hero-group';
     scene.add(heroGroup);
 
     // Minimal sparse monochrome dust particles
@@ -296,7 +234,7 @@ export function initPortfolioScene(
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
 
-    // Bespoke sculptures for Stations 01–07
+    // Sculptures for Stations 01–07 (01 hosts real velvex-hoodie.glb)
     const sculptures = createProjectSculptures();
     const sculptureList = [
       null, // Station 00 = heroGroup
@@ -320,12 +258,13 @@ export function initPortfolioScene(
     function getTargetOffset(stationIdx: number): { x: number; y: number; scale: number } {
       const w = window.innerWidth;
       if (w <= 1024) {
-        if (stationIdx === 0) return { x: 0, y: 0.96, scale: 0.5 };
+        if (stationIdx === 0) return { x: 0, y: 1.0, scale: 0.49 };
         if (stationIdx >= 6) return { x: 0, y: 0.45, scale: 0.68 };
+        if (stationIdx === 1) return { x: 0, y: 1.65, scale: 0.44 };
         return { x: 0, y: 1.62, scale: 0.34 };
       }
-      if (stationIdx === 0) return { x: 1.98, y: 0.14, scale: 1.0 };
-      if (stationIdx === 1) return { x: 2.25, y: 0.1, scale: 0.86 };
+      if (stationIdx === 0) return { x: 1.98, y: 0.16, scale: 1.0 };
+      if (stationIdx === 1) return { x: 2.22, y: 0.12, scale: 1.0 };
       if (stationIdx === 2) return { x: -2.08, y: 0.1, scale: 0.78 };
       if (stationIdx === 3) return { x: 2.2, y: 0.08, scale: 0.86 };
       if (stationIdx === 4) return { x: -2.12, y: 0.22, scale: 0.78 };
@@ -351,55 +290,120 @@ export function initPortfolioScene(
     const weights = new Float32Array(8);
     weights[0] = 1;
 
-    // Load the single hero portrait texture with WebGL1 + WebGL2 safe NPOT flags
-    callbacks.onLoadProgress(25);
-    const loader = new THREE.TextureLoader();
+    // Load both uncompressed GLB assets via GLTFLoader (no Draco decoder needed)
+    const gltfLoader = new GLTFLoader();
+    let heroLoadedPct = 0;
+    let velvexLoadedPct = 0;
     let readyFired = false;
+
+    const reportCombinedProgress = () => {
+      callbacks.onLoadProgress(Math.round(heroLoadedPct * 0.65 + velvexLoadedPct * 0.35));
+    };
 
     const markReady = () => {
       if (readyFired || disposed) return;
       readyFired = true;
       callbacks.onLoadProgress(100);
       if (!reducedMotion) {
-        glitchStrength = 0.72;
+        glitchStrength = 0.45;
       }
       callbacks.onReady();
     };
 
-    loader.load(
-      portraitUrl,
-      (tex) => {
-        if (disposed) {
-          tex.dispose();
-          return;
-        }
-        tex.generateMipmaps = false;
-        tex.minFilter = THREE.LinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.wrapS = THREE.ClampToEdgeWrapping;
-        tex.wrapT = THREE.ClampToEdgeWrapping;
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.needsUpdate = true;
+    // 1. Load Station [00] Blender 2.5D Sculpted Hero Portrait GLB
+    gltfLoader.load(
+      HERO_MODEL_URL,
+      (gltf) => {
+        if (disposed) return;
+        const root = gltf.scene;
+        root.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          child.castShadow = false;
+          child.receiveShadow = false;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach((mat) => {
+            if (mat instanceof THREE.MeshStandardMaterial && mat.map) {
+              mat.map.colorSpace = THREE.SRGBColorSpace;
+              mat.map.wrapS = THREE.ClampToEdgeWrapping;
+              mat.map.wrapT = THREE.ClampToEdgeWrapping;
+              mat.map.needsUpdate = true;
+            }
+          });
+        });
 
-        portraitUniforms.uTexture.value = tex;
-        placeholderTex.dispose();
-
-        if (tex.image && tex.image.width && tex.image.height) {
-          portraitUniforms.uResolution.value.set(tex.image.width, tex.image.height);
-          const aspect = tex.image.width / tex.image.height;
-          portraitMesh.scale.set((portraitHeight * aspect) / portraitWidth, 1, 1);
-        }
-        portraitUniforms.uOpacity.value = 1;
+        const normalizedHero = normalizeAndCenter(root, 4.15);
+        heroGroup.add(normalizedHero);
+        heroLoadedPct = 100;
+        reportCombinedProgress();
+        callbacks.onModelStatus?.('hero', true);
         markReady();
       },
       (evt) => {
         if (evt.total > 0) {
-          callbacks.onLoadProgress(Math.min(95, 25 + Math.round((evt.loaded / evt.total) * 70)));
+          heroLoadedPct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+          reportCombinedProgress();
         }
       },
       (loadErr) => {
-        console.error('[saleh-portfolio] Failed to load hero portrait texture:', loadErr);
+        console.error('[saleh-portfolio] Failed to load saleh-hero.glb:', loadErr);
+        callbacks.onModelStatus?.('hero', false);
+        heroLoadedPct = 100;
         markReady();
+      }
+    );
+
+    // 2. Load Station [01] Real Velvex 3D Hoodie GLB (38k-tri garment)
+    const velvexAnchor = sculptures.velvex.group.getObjectByName('velvex-model-anchor');
+    gltfLoader.load(
+      VELVEX_MODEL_URL,
+      (gltf) => {
+        if (disposed || !velvexAnchor) return;
+        const root = gltf.scene;
+
+        const obsidianFabric = new THREE.MeshStandardMaterial({
+          color: 0x1e1e1e,
+          roughness: 0.48,
+          metalness: 0.22,
+          side: THREE.DoubleSide,
+        });
+
+        root.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          const meshName = child.name.toLowerCase();
+          const rawMats = Array.isArray(child.material) ? child.material : [child.material];
+          const matNames = rawMats.map((m) => (m?.name ?? '').toLowerCase()).join(' ');
+          const isPrint =
+            meshName.includes('print') ||
+            meshName.includes('decal') ||
+            matNames.includes('print') ||
+            matNames.includes('decal');
+
+          if (isPrint) {
+            child.visible = false;
+            return;
+          }
+
+          if (child.geometry.getAttribute('color')) {
+            child.geometry.deleteAttribute('color');
+          }
+          child.material = obsidianFabric;
+        });
+
+        const normalizedHoodie = normalizeAndCenter(root, 3.25);
+        velvexAnchor.add(normalizedHoodie);
+        velvexLoadedPct = 100;
+        reportCombinedProgress();
+        callbacks.onModelStatus?.('velvex', true);
+      },
+      (evt) => {
+        if (evt.total > 0) {
+          velvexLoadedPct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+          reportCombinedProgress();
+        }
+      },
+      (loadErr) => {
+        console.error('[saleh-portfolio] Failed to load velvex-hoodie.glb:', loadErr);
+        callbacks.onModelStatus?.('velvex', false);
       }
     );
 
@@ -431,16 +435,16 @@ export function initPortfolioScene(
       const time = now * 0.001;
 
       currentPointer.lerp(targetPointer, reducedMotion ? 0.25 : 0.075);
-      glitchStrength = Math.max(0, glitchStrength - dt * 2.6);
+      glitchStrength = Math.max(0, glitchStrength - dt * 2.4);
 
       const cell = 64 / 40;
       floorGroup.position.z = ((scrollProgress * 22.0) % cell) - cell * 0.5;
 
-      const camX = currentPointer.x * (reducedMotion ? 0.05 : 0.34);
-      const camY = 0.68 + currentPointer.y * (reducedMotion ? 0.04 : 0.2);
+      const camX = currentPointer.x * (reducedMotion ? 0.05 : 0.3);
+      const camY = 0.68 + currentPointer.y * (reducedMotion ? 0.04 : 0.18);
       camera.position.x += (camX - camera.position.x) * 0.08;
       camera.position.y += (camY - camera.position.y) * 0.08;
-      camera.lookAt(0, -0.22, 0);
+      camera.lookAt(0, -0.18, 0);
 
       for (let i = 0; i < 8; i++) {
         const target = i === activeStation ? 1 : 0;
@@ -451,16 +455,23 @@ export function initPortfolioScene(
       const heroOff = getTargetOffset(0);
       heroGroup.visible = heroW > 0.015;
       if (heroGroup.visible) {
-        portraitUniforms.uTime.value = time;
-        portraitUniforms.uGlitch.value = reducedMotion ? 0 : glitchStrength;
-        portraitUniforms.uOpacity.value = heroW;
-        portraitUniforms.uPointer.value.copy(currentPointer);
-
         heroGroup.position.x += (heroOff.x - heroGroup.position.x) * 0.1;
         heroGroup.position.y += (heroOff.y - heroGroup.position.y) * 0.1;
         heroGroup.scale.setScalar(heroOff.scale * (0.92 + 0.08 * heroW));
-        heroGroup.rotation.y = currentPointer.x * (reducedMotion ? 0.03 : 0.2);
-        heroGroup.rotation.x = -currentPointer.y * (reducedMotion ? 0.02 : 0.1);
+
+        // Constrained ±30° cursor orbit on the sculpted 3D portrait monolith
+        const targetRotY = THREE.MathUtils.clamp(
+          currentPointer.x * MAX_HERO_ORBIT_Y + (reducedMotion ? 0 : Math.sin(time * 0.45) * 0.06),
+          -MAX_HERO_ORBIT_Y,
+          MAX_HERO_ORBIT_Y
+        );
+        const targetRotX = THREE.MathUtils.clamp(
+          -currentPointer.y * MAX_HERO_ORBIT_X,
+          -MAX_HERO_ORBIT_X,
+          MAX_HERO_ORBIT_X
+        );
+        heroGroup.rotation.y += (targetRotY - heroGroup.rotation.y) * 0.1;
+        heroGroup.rotation.x += (targetRotX - heroGroup.rotation.x) * 0.1;
       }
 
       for (let i = 1; i < 8; i++) {
@@ -470,15 +481,8 @@ export function initPortfolioScene(
         bundle.group.visible = w > 0.015;
         if (bundle.group.visible) {
           const off = getTargetOffset(i);
-          const bob = reducedMotion
-            ? 0
-            : i === 1
-              ? Math.sin(time * 0.9) * 0.08
-              : i === 4
-                ? Math.sin(time * 1.4) * 0.12
-                : 0;
           bundle.group.position.x += (off.x - bundle.group.position.x) * 0.1;
-          bundle.group.position.y += (off.y + bob - bundle.group.position.y) * 0.1;
+          bundle.group.position.y += (off.y - bundle.group.position.y) * 0.1;
           bundle.group.scale.setScalar(off.scale * (0.7 + 0.3 * w));
           bundle.update(reducedMotion ? 0.4 : time, reducedMotion ? 0 : dt, currentPointer);
         }
@@ -502,14 +506,14 @@ export function initPortfolioScene(
         if (clamped !== activeStation) {
           activeStation = clamped;
           if (!reducedMotion) {
-            glitchStrength = 0.65;
+            glitchStrength = 0.55;
           }
         }
       },
       setScrollProgress: (progress: number) => {
         scrollProgress = Math.max(0, Math.min(1, progress));
       },
-      triggerGlitch: (strength = 0.55) => {
+      triggerGlitch: (strength = 0.45) => {
         if (!reducedMotion) {
           glitchStrength = Math.max(glitchStrength, strength);
         }
