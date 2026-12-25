@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "astro": "^5.7.0",
+    "@fontsource/doto": "^6.0.0",
+    "@fontsource/inter": "^6.0.0",
+    "astro": "^7.5.3",
     "gsap": "^3.12.7",
     "lenis": "^1.2.3",
     "three": "^0.174.0"
@@ -19,5 +21,9 @@
   "devDependencies": {
     "@types/three": "^0.174.0",
     "typescript": "^5.8.2"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
   }
 }

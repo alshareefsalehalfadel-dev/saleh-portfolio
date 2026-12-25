@@ -1,0 +1,73 @@
+name: Blue Team Security Gate
+
+on:
+  push:
+    branches: [main, 'security/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-audit:
+    name: Audit, Typecheck & Strict Static Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Build static site
+        run: npm run build
+
+      - name: Assert zero external font CDNs and zero inline script/style blocks
+        run: |
+          if grep -Eiq "fonts\.(googleapis|gstatic)\.com" dist/index.html; then
+            echo "FAIL: External Google Fonts reference found in dist/index.html"
+            exit 1
+          fi
+          if grep -Eiq "<style\b" dist/index.html; then
+            echo "FAIL: Inline <style> block found in dist/index.html"
+            exit 1
+          fi
+          if grep -Eiq "<script(?![^>]*\bsrc=)[^>]*>" dist/index.html; then
+            echo "FAIL: Inline <script> block found in dist/index.html"
+            exit 1
+          fi
+          echo "PASS: dist/index.html complies with strict CSP and self-hosted font policy."
+
+  semgrep:
+    name: Semgrep Static Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Semgrep
+        run: pip install --no-cache-dir semgrep
+
+      - name: Run Semgrep security and privacy rules
+        run: semgrep scan --config .semgrep/portfolio-security.yml --config p/typescript --config p/security-audit --config p/secrets --error --metrics=off src

@@ -321,7 +321,7 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
         <article class="about-panel station-glitch-target">
           <div>
             <p class="about-panel__index">STATION [06 // A] — PROFILE</p>
-            <h2 class="about-panel__title display-title" style="margin:16px 0 14px;">
+            <h2 class="about-panel__title display-title">
               about me.
             </h2>
             <p class="about-panel__body">
@@ -361,7 +361,7 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
         <article class="about-panel station-glitch-target">
           <div>
             <p class="about-panel__index">STATION [06 // B] — COLLABORATION</p>
-            <h2 class="about-panel__title display-title" style="margin:16px 0 14px;">
+            <h2 class="about-panel__title display-title">
               who i work with.
             </h2>
             <p class="about-panel__body">{ABOUT.whoIWorkWith}</p>
@@ -526,7 +526,17 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
 
           <footer class="site-footer">
             <span>{IDENTITY.hudBrand} {IDENTITY.hudMeta}</span>
-            <span>AASTMT // SYNTECH</span>
+            <span class="site-footer__right">
+              <span>AASTMT // SYNTECH</span>
+              <button
+                id="privacy-open-btn"
+                type="button"
+                class="footer-legal-btn"
+                aria-controls="privacy-modal-backdrop"
+              >
+                [ PRIVACY ]
+              </button>
+            </span>
           </footer>
         </div>
       </div>
@@ -563,6 +573,56 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
       <ul id="modal-highlights" class="modal__highlights"></ul>
 
       <div id="modal-actions" class="modal__actions"></div>
+    </div>
+  </div>
+
+  <!-- Privacy & Legal Notice Modal -->
+  <div
+    id="privacy-modal-backdrop"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="privacy-modal-title"
+    aria-hidden="true"
+  >
+    <div id="privacy-modal" class="modal">
+      <div class="modal__top">
+        <span class="modal__meta">LEGAL // PRIVACY &amp; SECURITY NOTICE</span>
+        <button id="privacy-close-btn" type="button" class="btn btn--secondary">
+          [ CLOSE // ESC ]
+        </button>
+      </div>
+
+      <h3 id="privacy-modal-title" class="modal__title">PRIVACY NOTICE</h3>
+      <p class="modal__desc">
+        This portfolio is engineered as a static, zero-tracking site. No cookies, analytics scripts,
+        ad pixels, or local storage trackers are used.
+      </p>
+
+      <ul class="modal__highlights">
+        <li>
+          100% self-hosted typography (Doto &amp; Inter via @fontsource). Zero requests are sent to
+          Google Fonts or external font CDNs.
+        </li>
+        <li>
+          The contact form runs client-side only and opens a draft in your own email client
+          (mailto:). Zero form data or PII is transmitted to or stored on any server.
+        </li>
+        <li>
+          One-click copy buttons write only the displayed email or phone number to your clipboard
+          when explicitly clicked.
+        </li>
+        <li>
+          External links (VELVEX, LinkedIn, Instagram, SynTech) open in new tabs with
+          rel=&quot;noopener noreferrer&quot; and are governed by their own privacy policies.
+        </li>
+      </ul>
+
+      <div class="modal__actions">
+        <button id="privacy-ack-btn" type="button" class="btn btn--primary">
+          [ ACKNOWLEDGED ]
+        </button>
+      </div>
     </div>
   </div>
 

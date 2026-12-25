@@ -1,0 +1,90 @@
+rules:
+  - id: portfolio-no-dangerous-html-sink
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Avoid dangerous HTML injection sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`). Use safe DOM APIs (`textContent`, `createElement`).
+    pattern-either:
+      - pattern: $EL.innerHTML = $VAL
+      - pattern: $EL.outerHTML = $VAL
+      - pattern: $EL.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)
+    metadata:
+      category: security
+      cwe: "CWE-79: Cross-site Scripting (XSS)"
+
+  - id: portfolio-no-dynamic-code-exec
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Avoid dynamic code execution (`eval`, `new Function`, or string arguments to `setTimeout`/`setInterval`).
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+    metadata:
+      category: security
+      cwe: "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"
+
+  - id: portfolio-no-javascript-uri
+    languages: [typescript, javascript, html]
+    severity: ERROR
+    message: Block `javascript:` URIs in links and assignments.
+    pattern-regex: "(?i)href\\s*=\\s*['\"]\\s*javascript:"
+    metadata:
+      category: security
+      cwe: "CWE-79: Cross-site Scripting (XSS)"
+
+  - id: portfolio-no-hardcoded-secrets
+    languages: [typescript, javascript, html, yaml]
+    severity: ERROR
+    message: Possible hardcoded secret or private key literal detected.
+    pattern-regex: "(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|sk_live_[0-9a-zA-Z]{16,}|ghp_[0-9a-zA-Z]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z\\-_]{35})"
+    metadata:
+      category: security
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+
+  - id: portfolio-no-child-process
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Do not import `child_process` inside frontend source code.
+    pattern-regex: "(require\\s*\\(\\s*['\"](node:)?child_process['\"]\\s*\\)|from\\s+['\"](node:)?child_process['\"])"
+    metadata:
+      category: security
+      cwe: "CWE-78: OS Command Injection"
+
+  - id: portfolio-no-disabled-tls
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Never disable TLS certificate verification.
+    pattern-either:
+      - pattern-regex: "NODE_TLS_REJECT_UNAUTHORIZED\\s*=\\s*['\"]?0"
+      - pattern: |
+          { ..., rejectUnauthorized: false, ... }
+    metadata:
+      category: security
+      cwe: "CWE-295: Improper Certificate Validation"
+
+  - id: portfolio-no-external-font-cdn
+    languages: [generic]
+    severity: ERROR
+    message: External Google Fonts URL detected. Fonts must remain self-hosted via @fontsource for GDPR compliance and strict CSP.
+    pattern-regex: "https?://fonts\\.(googleapis|gstatic)\\.com"
+    paths:
+      include:
+        - "src/**"
+    metadata:
+      category: privacy-compliance
+      cwe: "GDPR / Zero-Third-Party-Font-Request Policy"
+
+  - id: portfolio-no-unsafe-blank-link
+    languages: [generic]
+    severity: ERROR
+    message: External `target="_blank"` link must include `rel="noopener noreferrer"`.
+    pattern-regex: "<a\\b(?![^>]*rel\\s*=\\s*['\"][^'\"]*noopener)[^>]*target\\s*=\\s*['\"]_blank['\"][^>]*>"
+    paths:
+      include:
+        - "src/**"
+    metadata:
+      category: security
+      cwe: "CWE-1022: Use of Web Link to Untrusted Target with window.opener Access"

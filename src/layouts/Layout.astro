@@ -1,4 +1,12 @@
 ---
+import '@fontsource/doto/latin-400.css';
+import '@fontsource/doto/latin-600.css';
+import '@fontsource/doto/latin-700.css';
+import '@fontsource/doto/latin-800.css';
+import '@fontsource/doto/latin-900.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
 import '../styles/tokens.css';
 import '../styles/global.css';
 import { IDENTITY } from '../data/portfolio';
@@ -21,7 +29,7 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;"
     />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -30,14 +38,8 @@ const {
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Doto:wght@400..900&family=Inter:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
   </head>
-  <body style="background:#000000;color:#e5e5e5;">
+  <body>
     <slot />
   </body>
 </html>

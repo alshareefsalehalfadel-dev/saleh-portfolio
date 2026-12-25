@@ -341,13 +341,49 @@ modalBackdrop?.addEventListener('click', (e) => {
   if (e.target === modalBackdrop) closeProjectModal();
 });
 
-// Keyboard Escape handler (closes menu or modal)
+// Privacy & Legal Notice Modal
+const privacyBackdrop = document.getElementById('privacy-modal-backdrop');
+const privacyOpenBtn = document.getElementById('privacy-open-btn');
+const privacyCloseBtn = document.getElementById('privacy-close-btn');
+const privacyAckBtn = document.getElementById('privacy-ack-btn');
+
+let lastFocusedBeforePrivacy: HTMLElement | null = null;
+
+function openPrivacyModal() {
+  if (!privacyBackdrop) return;
+  lastFocusedBeforePrivacy = document.activeElement as HTMLElement | null;
+  privacyBackdrop.classList.add('is-open');
+  privacyBackdrop.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('is-locked');
+  lenis?.stop();
+  privacyCloseBtn?.focus();
+}
+
+function closePrivacyModal() {
+  if (!privacyBackdrop) return;
+  privacyBackdrop.classList.remove('is-open');
+  privacyBackdrop.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('is-locked');
+  lenis?.start();
+  lastFocusedBeforePrivacy?.focus();
+}
+
+privacyOpenBtn?.addEventListener('click', openPrivacyModal);
+privacyCloseBtn?.addEventListener('click', closePrivacyModal);
+privacyAckBtn?.addEventListener('click', closePrivacyModal);
+privacyBackdrop?.addEventListener('click', (e) => {
+  if (e.target === privacyBackdrop) closePrivacyModal();
+});
+
+// Keyboard Escape handler (closes menu or modals)
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (navMenu?.classList.contains('is-open')) {
       closeMenu();
     } else if (modalBackdrop?.classList.contains('is-open')) {
       closeProjectModal();
+    } else if (privacyBackdrop?.classList.contains('is-open')) {
+      closePrivacyModal();
     }
   }
 });

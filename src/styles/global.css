@@ -944,6 +944,7 @@ main {
   line-height: 1.02;
   color: var(--ink-primary);
   text-transform: lowercase;
+  margin: 16px 0 14px;
 }
 
 .about-panel__body {
@@ -1220,6 +1221,7 @@ textarea.field__input {
   border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-family: var(--font-display);
@@ -1228,6 +1230,40 @@ textarea.field__input {
   letter-spacing: 0.06em;
   color: var(--ink-label);
   text-transform: uppercase;
+}
+
+.site-footer__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.footer-legal-btn {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-primary);
+  text-transform: uppercase;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    color var(--dur-ui) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .footer-legal-btn:hover {
+    background: var(--ink-primary);
+    color: var(--bg);
+    border-color: var(--ink-primary);
+  }
+}
+
+.footer-legal-btn:active {
+  transform: scale(0.97);
 }
 
 /* ==========================================================================
