@@ -121,8 +121,8 @@ export const PROJECTS: ProjectItem[] = [
       { label: 'LEDGERS', value: 'SYP · USD · EUR · TRY' },
       { label: 'LOCALIZATION', value: 'EN LTR / AR RTL' },
     ],
-    liveUrl: null,
-    liveLabel: null,
+    liveUrl: 'https://github.com/alshareefsalehalfadel-dev/estate-board',
+    liveLabel: 'GITHUB REPO ↗',
     highlights: [
       'Interactive unit-by-unit building floor maps for instant occupancy, status, and contract inspection.',
       'Transactional multi-currency accounting engine supporting SYP, USD, EUR, and TRY ledgers.',
