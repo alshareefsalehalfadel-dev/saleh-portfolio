@@ -110,13 +110,17 @@ button {
   gap: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 20px;
+  font-size: 18.5px;
   line-height: 0.94;
   letter-spacing: 0.01em;
   color: var(--color-ember-orange);
   text-transform: uppercase;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--color-chalk-white);
+}
+
+.brand-wordmark span {
+  white-space: nowrap;
 }
 
 .sidebar__group {
@@ -141,7 +145,7 @@ button {
   gap: 6px;
 }
 
-/* Inverted Bone White Tag Navigation Items */
+/* Inverted Active-Only Tag Navigation Items */
 .nav-tag {
   width: 100%;
   display: flex;
@@ -149,9 +153,9 @@ button {
   justify-content: space-between;
   gap: 6px;
   padding: 6px 8px;
-  background-color: var(--color-bone-white);
-  color: var(--color-foundry-black);
-  border: 1px solid var(--color-bone-white);
+  background-color: var(--color-foundry-black);
+  color: var(--color-bone-white);
+  border: 1px solid var(--color-soot);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-weight: 700;
@@ -175,7 +179,7 @@ button {
 }
 
 .nav-tag__idx {
-  color: var(--color-soot);
+  color: var(--color-ash);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -189,7 +193,13 @@ button {
 }
 
 .nav-tag.is-active {
+  background-color: var(--color-bone-white);
+  color: var(--color-foundry-black);
   border-color: var(--color-ember-orange);
+}
+
+.nav-tag.is-active .nav-tag__idx {
+  color: var(--color-soot);
 }
 
 .nav-tag.is-active .nav-tag__pip {
@@ -197,13 +207,10 @@ button {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-tag:hover {
-    background-color: var(--color-foundry-black);
+  .nav-tag:not(.is-active):hover {
+    background-color: var(--color-foundry-surface);
     color: var(--color-bone-white);
     border-color: var(--color-chalk-white);
-  }
-  .nav-tag:hover .nav-tag__idx {
-    color: var(--color-ash);
   }
 }
 
@@ -462,7 +469,7 @@ button {
 }
 
 /* ==========================================================================
-   BAND [00] — HERO (MONUMENTAL SYNE + SCOPED 3D OBSIDIAN BUST)
+   BAND [00] — HERO (MONUMENTAL SYNE + HARD-EDGED MONOCHROME PORTRAIT)
    ========================================================================== */
 
 .hero-band {
@@ -532,10 +539,10 @@ button {
 
 .hero-meta-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.08fr) minmax(0, 1.38fr);
   border-top: 1px solid var(--color-chalk-white);
   padding-top: 14px;
-  gap: 16px;
+  gap: 14px;
 }
 
 .meta-stat__label {
@@ -556,123 +563,30 @@ button {
   text-transform: uppercase;
 }
 
-/* Scoped 3D WebGL Stage Frame (Hero Bust + Velvex Hoodie) */
-.stage-card {
-  position: relative;
+@media (min-width: 1024px) {
+  .meta-stat__value {
+    white-space: nowrap;
+    font-size: clamp(11px, 0.84vw, 12px);
+  }
+}
+
+/* Crisp Hard-Edged Monochrome Editorial Portrait */
+.portrait-card {
   min-width: 0;
   border: 1px solid var(--color-chalk-white);
   border-radius: var(--radius-lg);
-  background-color: var(--color-stage-void);
   overflow: hidden;
-  min-height: 360px;
-  display: flex;
-  flex-direction: column;
-}
-
-.stage-card--hero {
+  background-color: var(--color-foundry-black);
   aspect-ratio: 4 / 4.4;
   max-height: 540px;
 }
 
-.stage-card--hoodie {
-  aspect-ratio: 4 / 3.6;
-  max-height: 440px;
-  cursor: grab;
-}
-
-.stage-card--hoodie:active {
-  cursor: grabbing;
-}
-
-.stage-card__canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  position: absolute;
-  inset: 0;
-}
-
-body.is-static-mode .stage-card__canvas {
-  display: none;
-}
-
-.stage-card__hud {
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--color-ash);
-  text-transform: uppercase;
-}
-
-body.is-static-mode .stage-card__hud {
-  background-color: rgba(11, 11, 12, 0.86);
-  border-bottom: 1px solid var(--color-soot);
-  color: var(--color-bone-white);
-}
-
-.stage-card__hud--bottom {
-  margin-top: auto;
-  border-top: 1px solid var(--color-soot);
-  border-bottom: 0;
-  background-color: rgba(11, 11, 12, 0.88);
-  color: var(--color-bone-white);
-}
-
-.stage-loading-badge {
-  color: var(--color-ember-orange);
-}
-
-.stage-loading-badge.is-hidden {
-  opacity: 0;
-  visibility: hidden;
-}
-
-/* Hard-edged Static Fallback Crop (NO soft oval vignette) */
-.hero-static-crop {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-
-body.is-static-mode .hero-static-crop {
-  display: block;
-}
-
-.hero-static-crop img {
+.portrait-card img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 18%;
-  filter: grayscale(100%) contrast(1.28) brightness(0.94);
-}
-
-.hoodie-static-svg {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 36px;
-}
-
-body.is-static-mode .hoodie-static-svg {
-  display: flex;
-}
-
-.hoodie-static-svg svg {
-  width: 100%;
-  height: 100%;
-  max-width: 260px;
+  filter: grayscale(100%) contrast(1.26) brightness(0.95);
 }
 
 /* ==========================================================================
@@ -761,15 +675,24 @@ body.is-static-mode .hoodie-static-svg {
   flex-shrink: 0;
 }
 
-.project-body {
-  padding: 28px var(--band-pad-x) 0;
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-soot);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--color-ash);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.project-body--split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(300px, 0.92fr);
-  gap: clamp(24px, 3vw, 44px);
-  align-items: start;
+.project-body {
+  padding: 28px var(--band-pad-x) 0;
 }
 
 .project-body__content {
@@ -781,7 +704,7 @@ body.is-static-mode .hoodie-static-svg {
 .project-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(36px, 5vw, 92px);
+  font-size: clamp(30px, 3.95vw, 68px);
   line-height: 0.95;
   letter-spacing: 0.01em;
   color: var(--color-bone-white);
@@ -794,7 +717,7 @@ body.is-static-mode .hoodie-static-svg {
   font-size: 15px;
   line-height: 1.5;
   color: var(--color-bone-white);
-  max-width: 54ch;
+  max-width: 60ch;
 }
 
 .metrics-grid {
@@ -803,10 +726,6 @@ body.is-static-mode .hoodie-static-svg {
   border-top: 1px solid var(--color-soot);
   border-bottom: 1px solid var(--color-soot);
   margin-top: 6px;
-}
-
-.project-body--split .metrics-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .metric-cell {
@@ -818,22 +737,8 @@ body.is-static-mode .hoodie-static-svg {
   border-right: 0;
 }
 
-.project-body--split .metric-cell:nth-child(2n) {
-  border-right: 0;
-}
-
-.project-body--split .metric-cell:nth-child(1),
-.project-body--split .metric-cell:nth-child(2) {
-  border-bottom: 1px solid var(--color-soot);
-}
-
-.project-body--split .metric-cell:nth-child(2n),
 .metrics-grid > .metric-cell:not(:first-child) {
   padding-left: 14px;
-}
-
-.project-body--split .metric-cell:nth-child(odd) {
-  padding-left: 0;
 }
 
 .metric-cell__label {
@@ -874,6 +779,10 @@ body.is-static-mode .hoodie-static-svg {
   gap: clamp(24px, 3.5vw, 48px);
 }
 
+.about-grid > div {
+  min-width: 0;
+}
+
 .section-heading {
   font-family: var(--font-display);
   font-weight: 800;
@@ -883,6 +792,16 @@ body.is-static-mode .hoodie-static-svg {
   color: var(--color-bone-white);
   text-transform: uppercase;
   margin-bottom: 16px;
+}
+
+.about-band .section-heading {
+  font-size: clamp(24px, 2.35vw, 40px);
+}
+
+@media (min-width: 1024px) {
+  .about-band .section-heading {
+    white-space: nowrap;
+  }
 }
 
 .body-copy {
@@ -942,7 +861,7 @@ body.is-static-mode .hoodie-static-svg {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: clamp(24px, 4vw, 52px);
-  align-items: start;
+  align-items: stretch;
 }
 
 .contact-form {
@@ -1256,7 +1175,6 @@ textarea.field__input {
   }
 
   .hero-grid,
-  .project-body--split,
   .about-grid,
   .contact-grid {
     grid-template-columns: 1fr;
@@ -1269,16 +1187,9 @@ textarea.field__input {
     padding-top: 22px;
   }
 
-  .stage-card--hero {
+  .portrait-card {
     aspect-ratio: 4 / 4.2;
-    min-height: 330px;
     max-height: 430px;
-  }
-
-  .stage-card--hoodie {
-    aspect-ratio: 4 / 3.4;
-    min-height: 290px;
-    max-height: 380px;
   }
 }
 
@@ -1294,7 +1205,15 @@ textarea.field__input {
   }
 
   .meta-strip {
+    flex-direction: column;
+    align-items: flex-start;
     padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .meta-strip__center {
+    min-width: 0;
+    width: 100%;
   }
 
   .project-body,
@@ -1313,14 +1232,12 @@ textarea.field__input {
     gap: 10px;
   }
 
-  .metrics-grid,
-  .project-body--split .metrics-grid {
+  .metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .metric-cell,
-  .metrics-grid > .metric-cell:not(:first-child),
-  .project-body--split .metric-cell:nth-child(2n) {
+  .metrics-grid > .metric-cell:not(:first-child) {
     padding-left: 0;
     border-right: 0;
     border-bottom: 1px solid var(--color-soot);

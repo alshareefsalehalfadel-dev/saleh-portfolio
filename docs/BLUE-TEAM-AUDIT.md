@@ -3,14 +3,14 @@
 **Repository:** `alshareefsalehalfadel-dev/saleh-portfolio`  
 **Branch:** `main`  
 **Audit Date:** December 26, 2026  
-**Target Architecture:** Astro 7.5.3 static site (`output: 'static'`) + Basement Foundry Hybrid UI + scoped Three.js WebGL2 stages (`saleh-hero.glb`, `velvex-hoodie.glb`) + Lenis
+**Target Architecture:** Astro 7.5.3 static site (`output: 'static'`) + pure typographic Basement Foundry UI + Lenis smooth scroll (zero Three.js / WebGL / GLB assets)
 
 ---
 
 ## 1. Attack Surface & Threat Model
 
 - **Server-side surface:** None (zero API routes, zero SSR, zero databases, zero auth sessions, zero secrets).
-- **Client-side PII surface:** Zero cookies, zero `localStorage`, zero analytics/telemetry scripts. The `[07]` contact form prepares a local `mailto:` draft only.
+- **Client-side runtime surface:** Zero `<canvas>` / WebGL shaders / binary model loaders. Zero cookies, zero `localStorage`, zero analytics/telemetry scripts. The `[07]` contact form prepares a local `mailto:` draft only.
 - **External origin dependencies at runtime:** **Zero.** All webfonts (`JetBrains Mono`, `Syne`, `Inter`) are self-hosted locally via `@fontsource/jetbrains-mono`, `@fontsource/syne`, and `@fontsource/inter`.
 - **Outbound navigation:** All external `<a>` tags with `target="_blank"` enforce `rel="noopener noreferrer"`.
 
@@ -18,7 +18,8 @@
 
 ## 2. Supply-Chain & `npm audit` Remediation
 
-- `astro@7.5.3` + `overrides` (`"css-what": "8.1.0"`, `"domutils": "4.1.2"`) + `@fontsource/jetbrains-mono@6.0.0`, `@fontsource/syne@6.0.0`, `@fontsource/inter@6.0.0` (removed unused `@fontsource/doto` and `gsap`).
+- Removed `three` and `@types/three` (8 packages uninstalled) along with `src/webgl/` and `public/models/*.glb`.
+- Retained `astro@7.5.3` + `overrides` (`"css-what": "8.1.0"`, `"domutils": "4.1.2"`) + `@fontsource/jetbrains-mono@6.0.0`, `@fontsource/syne@6.0.0`, `@fontsource/inter@6.0.0`.
 - Result: **`found 0 vulnerabilities`** (`npm audit` exit `0`).
 
 ---
@@ -27,7 +28,7 @@
 
 Configured identically across `public/_headers`, `vercel.json`, `astro.config.mjs`, and `src/layouts/Layout.astro` (excluding `frame-ancestors`, enforced via HTTP headers):
 
-- `Content-Security-Policy`: `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;`
+- `Content-Security-Policy`: `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;`
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
 - `Referrer-Policy: strict-origin-when-cross-origin`
@@ -44,7 +45,7 @@ Configured identically across `public/_headers`, `vercel.json`, `astro.config.mj
 | --- | --- |
 | `npm audit` | **`found 0 vulnerabilities` (exit `0`)** |
 | `npx tsc --noEmit` | **PASS (exit `0`)** |
-| `npm run build` | **PASS (`624ms`, exit `0`)** |
-| `dist/index.html` static check | `googleFonts: False`, `inlineStyleTag: False`, `inlineStyleAttr: False`, `inlineScriptTag: False` |
-| `uvx semgrep scan` | **PASS — 133 rules, 7 targets, 0 findings (exit `0`)** |
-| Playwright vs `dist/` serving `public/_headers` (`1280×937`, `1440×900`, `390×844`) | Both `.glb` files HTTP `200`, `externalRequests: []`, `cspViolations: []`, `consoleErrors: []`, `pageErrors: []`, `bodyBg: "rgb(18, 18, 18)"`, `nowrapLines: 1`, `heroTextClip: false`, `emberFilledButtons: 0`, `dropShadows: 0`, `sidebarOverlap: false`, `overflowX: false`, `loadedFonts: ["JetBrains Mono", "Syne", "Inter"]`, `heroModelLoaded: true`, `velvexModelLoaded: true`, `?static=1` hard-edged fallback verified |
+| `npm run build` | **PASS (`412ms`, exit `0`)** |
+| `dist/` static check | `dist/models` absent, `<canvas>`: `False`, `googleFonts: False`, `inlineStyleTag: False`, `inlineStyleAttr: False`, `inlineScriptTag: False` |
+| `uvx semgrep scan` | **PASS — 133 rules, 6 targets, 0 findings (exit `0`)** |
+| Playwright vs `dist/` serving `public/_headers` (`1280×937`, `1440×900`, `390×844`) | `canvasCount: 0`, `externalRequests: []`, `cspViolations: []`, `consoleErrors: []`, `pageErrors: []`, `bodyBg: "rgb(18, 18, 18)"`, `wordmarkLineCounts: [1, 1]`, `certsLines: 1`, `heroTextClip: false`, `emberFilledButtons: 0`, `dropShadows: 0`, `sidebarOverlap: false`, `overflowX: false`, `metricsGridCols: [4, 4, 4, 4, 4]`, `project04Lines: 2` (`1280` & `1440`), `estateButtons: 1` (`PRIVATE BUILD`), `aboutHeadings` baseline-aligned on desktop, deterministic scroll-spy (`01`/`03`/`04`/`06`/`07`), `loadedFonts: ["JetBrains Mono", "Syne", "Inter"]` |

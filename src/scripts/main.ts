@@ -1,95 +1,22 @@
 import Lenis from 'lenis';
 import { IDENTITY, PROJECTS } from '../data/portfolio';
-import { mountHeroBustStage, mountVelvexHoodieStage } from '../webgl/stages';
 
 declare global {
   interface Window {
     __SALEH_PORTFOLIO__?: {
-      webglActive: boolean;
-      backend: 'webgl2' | 'webgl1' | 'static';
-      initError: string | null;
       activeStation: string;
       ready: boolean;
-      heroFrames: number;
-      velvexFrames: number;
-      heroModelLoaded: boolean;
-      velvexModelLoaded: boolean;
     };
   }
 }
 
 const state = {
-  webglActive: false,
-  backend: 'static' as 'webgl2' | 'webgl1' | 'static',
-  initError: null as string | null,
   activeStation: '00',
   ready: true,
-  heroFrames: 0,
-  velvexFrames: 0,
-  heroModelLoaded: false,
-  velvexModelLoaded: false,
 };
 window.__SALEH_PORTFOLIO__ = state;
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const forceStatic = new URLSearchParams(window.location.search).get('static') === '1';
-
-const heroCanvas = document.getElementById('hero-webgl-canvas') as HTMLCanvasElement | null;
-const velvexCanvas = document.getElementById('velvex-webgl-canvas') as HTMLCanvasElement | null;
-const heroStatus = document.getElementById('hero-stage-status');
-const velvexStatus = document.getElementById('velvex-stage-status');
-
-if (forceStatic) {
-  document.body.classList.add('is-static-mode');
-  heroStatus?.classList.add('is-hidden');
-  velvexStatus?.classList.add('is-hidden');
-} else {
-  const heroStage = heroCanvas
-    ? mountHeroBustStage(heroCanvas, prefersReducedMotion, {
-        onLoaded: (ok) => {
-          state.heroModelLoaded = ok;
-          if (heroStatus) {
-            heroStatus.textContent = ok ? '[ LIVE 3D ]' : '[ FALLBACK ]';
-            if (ok) heroStatus.classList.add('is-hidden');
-          }
-        },
-        onFrame: (count) => {
-          state.heroFrames = count;
-        },
-        onError: (reason) => {
-          state.initError = reason;
-        },
-      })
-    : null;
-
-  const velvexStage = velvexCanvas
-    ? mountVelvexHoodieStage(velvexCanvas, prefersReducedMotion, {
-        onLoaded: (ok) => {
-          state.velvexModelLoaded = ok;
-          if (velvexStatus) {
-            velvexStatus.textContent = ok ? '[ LIVE 3D ]' : '[ FALLBACK ]';
-            if (ok) velvexStatus.classList.add('is-hidden');
-          }
-        },
-        onFrame: (count) => {
-          state.velvexFrames = count;
-        },
-        onError: (reason) => {
-          if (!state.initError) state.initError = reason;
-        },
-      })
-    : null;
-
-  if (heroStage || velvexStage) {
-    state.webglActive = true;
-    state.backend = heroStage?.backend ?? velvexStage?.backend ?? 'webgl2';
-  } else {
-    console.warn('[saleh-portfolio] WebGL unavailable; activating static mode:', state.initError);
-    document.body.classList.add('is-static-mode');
-    heroStatus?.classList.add('is-hidden');
-    velvexStatus?.classList.add('is-hidden');
-  }
-}
 
 // Smooth scrolling via Lenis (skipped for prefers-reduced-motion)
 let lenis: Lenis | null = null;
@@ -128,29 +55,55 @@ document.querySelectorAll<HTMLElement>('[data-scroll-to]').forEach((el) => {
   });
 });
 
-// Active navigation tracking via IntersectionObserver
+// Deterministic Scroll-Spy (handles short bottom sections [06] & [07] accurately)
 const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-nav-station]'));
+const sectionEls = Array.from(document.querySelectorAll<HTMLElement>('[data-station-index]'));
+
 function setActiveNav(stationNum: string) {
+  if (state.activeStation === stationNum) return;
   state.activeStation = stationNum;
   navButtons.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.navStation === stationNum);
   });
 }
 
-const sectionEls = Array.from(document.querySelectorAll<HTMLElement>('[data-station-index]'));
-const navObserver = new IntersectionObserver(
-  (entries) => {
-    const visible = entries
-      .filter((entry) => entry.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-    if (visible.length > 0) {
-      const idx = (visible[0].target as HTMLElement).dataset.stationIndex;
-      if (idx) setActiveNav(idx);
+function updateActiveStation() {
+  if (sectionEls.length === 0) return;
+
+  const doc = document.documentElement;
+  if (window.scrollY + window.innerHeight >= doc.scrollHeight - 24) {
+    const lastIdx = sectionEls[sectionEls.length - 1].dataset.stationIndex;
+    if (lastIdx) setActiveNav(lastIdx);
+    return;
+  }
+
+  const triggerY = Math.max(window.innerHeight * 0.34, window.innerWidth < 1024 ? 96 : 120);
+  let active = sectionEls[0].dataset.stationIndex ?? '00';
+
+  for (const sec of sectionEls) {
+    if (sec.getBoundingClientRect().top <= triggerY) {
+      active = sec.dataset.stationIndex ?? active;
+    } else {
+      break;
     }
-  },
-  { rootMargin: '-18% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] }
-);
-sectionEls.forEach((sec) => navObserver.observe(sec));
+  }
+
+  setActiveNav(active);
+}
+
+let scrollRaf = 0;
+function scheduleScrollSpy() {
+  if (scrollRaf) return;
+  scrollRaf = window.requestAnimationFrame(() => {
+    scrollRaf = 0;
+    updateActiveStation();
+  });
+}
+
+window.addEventListener('scroll', scheduleScrollSpy, { passive: true });
+window.addEventListener('resize', scheduleScrollSpy, { passive: true });
+lenis?.on('scroll', scheduleScrollSpy);
+updateActiveStation();
 
 // Mobile Navigation Drawer
 const mobileDrawer = document.getElementById('mobile-drawer');

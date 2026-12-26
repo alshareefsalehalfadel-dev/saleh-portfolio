@@ -14,7 +14,7 @@ const connectStations = STATIONS.filter((s) => s.group === 'connect');
       <div class="sidebar__top">
         <a href="#station-00" class="brand-wordmark" data-scroll-to="station-00">
           <span>{IDENTITY.wordmarkLine1}</span>
-          <span>{IDENTITY.wordmarkLine2}</span>
+          <span>AL&#8209;FADEL.</span>
         </a>
 
         <nav class="sidebar__group" aria-label="Index">
@@ -266,59 +266,47 @@ const connectStations = STATIONS.filter((s) => s.group === 'connect');
               </div>
             </div>
 
-            <!-- Scoped 3D Obsidian Bust Stage -->
-            <div class="stage-card stage-card--hero" aria-label="Interactive 3D obsidian bust">
-              <canvas id="hero-webgl-canvas" class="stage-card__canvas" aria-hidden="true"></canvas>
-              <div class="hero-static-crop">
-                <img
-                  src={IDENTITY.portraitPath}
-                  alt={IDENTITY.portraitAlt}
-                  width="810"
-                  height="1080"
-                  loading="eager"
-                  decoding="sync"
-                />
-              </div>
-              <div class="stage-card__hud">
-                <span>FIG.00 // OBSIDIAN BUST</span>
-                <span id="hero-stage-status" class="stage-loading-badge">[ LOADING 3D ]</span>
-              </div>
-              <div class="stage-card__hud stage-card__hud--bottom">
-                <span>SALEH-HERO.GLB</span>
-                <span>MOVE CURSOR TO ORBIT</span>
-              </div>
-            </div>
+            <!-- Crisp Hard-Edged Monochrome Portrait -->
+            <figure class="portrait-card">
+              <img
+                src={IDENTITY.portraitPath}
+                alt={IDENTITY.portraitAlt}
+                width="810"
+                height="1080"
+                loading="eager"
+                decoding="sync"
+              />
+            </figure>
           </div>
         </section>
 
         <!-- [01]–[05] PROJECT SPECIMEN BANDS -->
-        {PROJECTS.map((project) => {
-          const isVelvex = project.id === 'velvex';
-          return (
-            <section
-              id={`station-${project.stationNumber}`}
-              class="project-band"
-              data-station-index={project.stationNumber}
-              aria-label={`Project ${project.index}: ${project.title}`}
-            >
-              <!-- Single-Row JetBrains Mono Metadata Strip -->
-              <div class="meta-strip">
-                <div class="meta-strip__left">
-                  <span class="meta-strip__idx">[{project.index}]</span>
-                  <span>{project.shortTitle}</span>
-                </div>
+        {PROJECTS.map((project) => (
+          <section
+            id={`station-${project.stationNumber}`}
+            class="project-band"
+            data-station-index={project.stationNumber}
+            aria-label={`Project ${project.index}: ${project.title}`}
+          >
+            <!-- Single-Row JetBrains Mono Metadata Strip -->
+            <div class="meta-strip">
+              <div class="meta-strip__left">
+                <span class="meta-strip__idx">[{project.index}]</span>
+                <span>{project.shortTitle}</span>
+              </div>
 
-                <div class="meta-strip__center">
-                  <span class="meta-strip__role">{project.role}</span>
-                  <ul class="stack-tags">
-                    {project.stack.map((tech) => (
-                      <li class="stack-tag">{tech}</li>
-                    ))}
-                  </ul>
-                </div>
+              <div class="meta-strip__center">
+                <span class="meta-strip__role">{project.role}</span>
+                <ul class="stack-tags">
+                  {project.stack.map((tech) => (
+                    <li class="stack-tag">{tech}</li>
+                  ))}
+                </ul>
+              </div>
 
-                <div class="meta-strip__actions">
-                  {project.liveUrl ? (
+              <div class="meta-strip__actions">
+                {project.liveUrl ? (
+                  <>
                     <a
                       href={project.liveUrl}
                       target="_blank"
@@ -327,78 +315,47 @@ const connectStations = STATIONS.filter((s) => s.group === 'connect');
                     >
                       {project.liveLabel}
                     </a>
-                  ) : (
+                    <button
+                      type="button"
+                      class="btn btn--ghost"
+                      data-open-project={project.id}
+                    >
+                      DETAILS
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span class="meta-badge">PRIVATE BUILD</span>
                     <button
                       type="button"
                       class="btn btn--ember-outline"
                       data-open-project={project.id}
                     >
-                      &gt; OPEN DOSSIER
+                      &gt; OPEN CASE STUDY
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    class="btn btn--ghost"
-                    data-open-project={project.id}
-                  >
-                    DETAILS
-                  </button>
-                </div>
-              </div>
-
-              <!-- Project Display Content -->
-              <div class={`project-body ${isVelvex ? 'project-body--split' : ''}`}>
-                <div class="project-body__content">
-                  <h2 class="project-title">{project.title}</h2>
-                  <p class="project-desc">{project.info}</p>
-
-                  <div class="metrics-grid">
-                    {project.metrics.map((metric) => (
-                      <div class="metric-cell">
-                        <p class="metric-cell__label">{metric.label}</p>
-                        <p class="metric-cell__value">{metric.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {isVelvex && (
-                  <div
-                    class="stage-card stage-card--hoodie"
-                    aria-label="Interactive 3D Velvex hoodie"
-                  >
-                    <canvas
-                      id="velvex-webgl-canvas"
-                      class="stage-card__canvas"
-                      aria-hidden="true"
-                    ></canvas>
-                    <div class="hoodie-static-svg" aria-hidden="true">
-                      <svg
-                        viewBox="0 0 240 200"
-                        fill="none"
-                        stroke="#efefef"
-                        stroke-width="1.5"
-                      >
-                        <polygon points="120,18 152,32 162,62 198,84 182,162 150,152 146,184 94,184 90,152 58,162 42,84 78,62 88,32" />
-                        <rect x="96" y="76" width="48" height="16" stroke="#ff4d00" />
-                      </svg>
-                    </div>
-                    <div class="stage-card__hud">
-                      <span>FIG.01 // 38K TRI GARMENT</span>
-                      <span id="velvex-stage-status" class="stage-loading-badge">
-                        [ LOADING 3D ]
-                      </span>
-                    </div>
-                    <div class="stage-card__hud stage-card__hud--bottom">
-                      <span>VELVEX-HOODIE.GLB</span>
-                      <span>DRAG TO ROTATE</span>
-                    </div>
-                  </div>
+                  </>
                 )}
               </div>
-            </section>
-          );
-        })}
+            </div>
+
+            <!-- Project Display Content -->
+            <div class="project-body">
+              <div class="project-body__content">
+                <h2 class="project-title">{project.title}</h2>
+                <p class="project-desc">{project.info}</p>
+
+                <div class="metrics-grid">
+                  {project.metrics.map((metric) => (
+                    <div class="metric-cell">
+                      <p class="metric-cell__label">{metric.label}</p>
+                      <p class="metric-cell__value">{metric.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        ))}
 
         <!-- [06] ABOUT & CREDENTIALS -->
         <section
@@ -604,7 +561,7 @@ const connectStations = STATIONS.filter((s) => s.group === 'connect');
                       rel="noopener noreferrer"
                       class="direct-link"
                     >
-                      <span>SYNTECH (@SYNTECH.SY)</span>
+                      <span>@SYNTECH.SY</span>
                       <span aria-hidden="true">↗</span>
                     </a>
                   </li>

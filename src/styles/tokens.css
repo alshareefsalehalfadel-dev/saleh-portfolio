@@ -1,12 +1,11 @@
 :root {
-  /* Basement Foundry + 3D Hybrid Design Tokens */
+  /* Basement Foundry Design Tokens */
   --color-foundry-black: #121212;
   --color-foundry-surface: #181818;
-  --color-stage-void: #0b0b0c;
   --color-bone-white: #efefef;
   --color-chalk-white: #e2e8f0;
   --color-soot: #3a3a3a;
-  --color-ash: #747474;
+  --color-ash: #a1a1aa;
   --color-ember-orange: #ff4d00;
 
   /* Self-Hosted Typography */

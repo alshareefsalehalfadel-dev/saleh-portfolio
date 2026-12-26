@@ -15,11 +15,9 @@
     "@fontsource/jetbrains-mono": "^6.0.0",
     "@fontsource/syne": "^6.0.0",
     "astro": "^7.5.3",
-    "lenis": "^1.2.3",
-    "three": "^0.174.0"
+    "lenis": "^1.2.3"
   },
   "devDependencies": {
-    "@types/three": "^0.174.0",
     "typescript": "^5.8.2"
   },
   "overrides": {

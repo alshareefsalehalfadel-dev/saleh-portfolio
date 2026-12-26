@@ -15,7 +15,7 @@ This website is a static, zero-tracking personal engineering portfolio. It is de
 
 ## 2. Self-Hosted Typography (GDPR-Safe)
 
-All webfonts (**Doto** and **Inter**) are bundled locally inside the static build via `@fontsource/doto` and `@fontsource/inter`. No requests are sent to `fonts.googleapis.com`, `fonts.gstatic.com`, or any other third-party CDN when loading this site.
+All webfonts (**JetBrains Mono**, **Syne**, and **Inter**) are bundled locally inside the static build via `@fontsource/jetbrains-mono`, `@fontsource/syne`, and `@fontsource/inter`. No requests are sent to `fonts.googleapis.com`, `fonts.gstatic.com`, or any other third-party CDN when loading this site.
 
 ## 3. Contact Form & Direct Links
 

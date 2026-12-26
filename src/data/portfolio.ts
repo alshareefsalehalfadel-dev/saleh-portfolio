@@ -18,7 +18,6 @@ export interface ProjectItem {
   highlights: string[];
   status: string;
   year: string;
-  sculptureId: 'velvex' | 'syntech' | 'estate' | 'drone' | 'minigpt';
 }
 
 export interface CredentialItem {
@@ -30,16 +29,15 @@ export interface CredentialItem {
 export const IDENTITY = {
   name: 'Al-Sharif Saleh Al-Fadel',
   wordmarkLine1: 'SALEH',
-  wordmarkLine2: 'AL-FADEL.',
-  hudBrand: 'AL-SHARIF SALEH AL-FADEL.',
+  wordmarkLine2: 'AL\u2011FADEL.',
+  hudBrand: 'AL-SHARIF SALEH AL-FADEL',
   hudMeta: '// portfolio © 2026',
   positioning:
     'Computer Engineering student at AASTMT and Co-Founder of SynTech. Building real-time 3D web platforms, hardened full-stack systems, and applied AI workflows.',
   portraitPath: '/images/hero-portrait.jpg',
   portraitAlt: 'Al-Sharif Saleh Al-Fadel in a tailored dark pinstripe suit',
   email: 'alshareefsalehalfadel@gmail.com',
-  phone: '0991818383',
-  phoneDisplay: '+963 0991 818 383',
+  phone: '+963 991 818 383',
   links: {
     github: 'https://github.com/alshareefsalehalfadel-dev',
     linkedin: 'https://www.linkedin.com/in/al-shareaf-saleh-al-fadel-a3125a38b',
@@ -81,7 +79,6 @@ export const PROJECTS: ProjectItem[] = [
     ],
     status: 'LIVE // EDGE DEPLOYED',
     year: '2026',
-    sculptureId: 'velvex',
   },
   {
     id: 'syntech',
@@ -108,7 +105,6 @@ export const PROJECTS: ProjectItem[] = [
     ],
     status: 'ACTIVE // COMPANY',
     year: '2026',
-    sculptureId: 'syntech',
   },
   {
     id: 'estate-board',
@@ -135,7 +131,6 @@ export const PROJECTS: ProjectItem[] = [
     ],
     status: 'DESKTOP // .NET 8',
     year: '2026',
-    sculptureId: 'estate',
   },
   {
     id: 'autonomous-firefighting-drone',
@@ -162,7 +157,6 @@ export const PROJECTS: ProjectItem[] = [
     ],
     status: 'GRADUATION PROJECT // AASTMT',
     year: '2026',
-    sculptureId: 'drone',
   },
   {
     id: 'mini-gpt',
@@ -189,7 +183,6 @@ export const PROJECTS: ProjectItem[] = [
     ],
     status: 'RESEARCH // PYTORCH CUDA',
     year: '2026',
-    sculptureId: 'minigpt',
   },
 ];
 
