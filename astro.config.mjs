@@ -5,7 +5,7 @@ const CSP_HEADER =
 
 export default defineConfig({
   output: 'static',
-  site: 'https://saleh-portfolio.pages.dev',
+  site: 'https://alshareefsalehalfadel.pages.dev',
   compressHTML: true,
   build: {
     inlineStylesheets: 'never',
