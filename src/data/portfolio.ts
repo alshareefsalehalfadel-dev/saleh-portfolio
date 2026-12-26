@@ -15,6 +15,8 @@ export interface ProjectItem {
   metrics: ProjectMetric[];
   liveUrl: string | null;
   liveLabel: string | null;
+  labUrl?: string | null;
+  labLabel?: string | null;
   highlights: string[];
   status: string;
   year: string;
@@ -149,6 +151,8 @@ export const PROJECTS: ProjectItem[] = [
     ],
     liveUrl: 'https://github.com/alshareefsalehalfadel-dev/fire-drone',
     liveLabel: 'GITHUB REPO ↗',
+    labUrl: '/labs/?lab=firedrone',
+    labLabel: '> LAUNCH INTERACTIVE LAB',
     highlights: [
       'Autonomous loitering mission profile designed for rapid wildfire hotspot detection.',
       'Real-time onboard computer vision pipeline performing terminal target-locking.',
@@ -175,6 +179,8 @@ export const PROJECTS: ProjectItem[] = [
     ],
     liveUrl: 'https://github.com/alshareefsalehalfadel-dev/mini-gpt',
     liveLabel: 'GITHUB REPO ↗',
+    labUrl: '/labs/?lab=minigpt',
+    labLabel: '> LAUNCH INTERACTIVE LAB',
     highlights: [
       'Implemented multi-head causal self-attention, layer normalization, and positional embeddings from scratch.',
       'GPU-accelerated CUDA training pipeline with batched tokenization and gradient optimization.',

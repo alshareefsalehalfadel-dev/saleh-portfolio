@@ -2,6 +2,8 @@ node_modules/
 dist/
 .astro/
 public/images/
+public/labs/assets/
+public/labs/models/
 package-lock.json
 qa-output/
 playwright-report/

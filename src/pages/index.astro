@@ -61,6 +61,21 @@ const connectStations = STATIONS.filter((s) => s.group === 'connect');
           </ul>
         </nav>
 
+        <nav class="sidebar__group" aria-label="Interactive labs">
+          <p class="sidebar__group-label">└ LABS</p>
+          <ul class="sidebar__list">
+            <li>
+              <a href="/labs/" class="nav-tag">
+                <span class="nav-tag__left">
+                  <span class="nav-tag__idx">[↗]</span>
+                  <span>LIVE LABS</span>
+                </span>
+                <span class="nav-tag__pip" aria-hidden="true"></span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
         <nav class="sidebar__group" aria-label="Connect">
           <p class="sidebar__group-label">└ CONNECT</p>
           <ul class="sidebar__list">
@@ -173,6 +188,15 @@ const connectStations = STATIONS.filter((s) => s.group === 'connect');
             </button>
           </li>
         ))}
+        <li>
+          <a href="/labs/" class="nav-tag">
+            <span class="nav-tag__left">
+              <span class="nav-tag__idx">[↗]</span>
+              <span>LIVE LABS</span>
+            </span>
+            <span class="nav-tag__pip" aria-hidden="true"></span>
+          </a>
+        </li>
       </ul>
 
       <div class="mobile-drawer__footer">
@@ -305,7 +329,30 @@ const connectStations = STATIONS.filter((s) => s.group === 'connect');
               </div>
 
               <div class="meta-strip__actions">
-                {project.liveUrl ? (
+                {project.labUrl ? (
+                  <>
+                    <a href={project.labUrl} class="btn btn--ember-outline">
+                      {project.labLabel}
+                    </a>
+                    {project.liveUrl && (
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn btn--ghost"
+                      >
+                        {project.liveLabel}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      class="btn btn--ghost"
+                      data-open-project={project.id}
+                    >
+                      DETAILS
+                    </button>
+                  </>
+                ) : project.liveUrl ? (
                   <>
                     <a
                       href={project.liveUrl}

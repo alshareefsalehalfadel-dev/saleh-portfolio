@@ -185,19 +185,27 @@ function openProjectModal(projectId: string) {
 
   if (modalActions) {
     modalActions.replaceChildren();
+    if (project.labUrl) {
+      const labLink = document.createElement('a');
+      labLink.href = project.labUrl;
+      labLink.className = 'btn btn--ember-outline';
+      labLink.textContent = project.labLabel ?? '> LAUNCH INTERACTIVE LAB';
+      modalActions.appendChild(labLink);
+    }
     if (project.liveUrl) {
       const a = document.createElement('a');
       a.href = project.liveUrl;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.className = 'btn btn--ember-outline';
+      a.className = project.labUrl ? 'btn btn--ghost' : 'btn btn--ember-outline';
       a.textContent = project.liveLabel ?? 'OPEN LINK ↗';
       modalActions.appendChild(a);
     }
 
     const discussBtn = document.createElement('button');
     discussBtn.type = 'button';
-    discussBtn.className = project.liveUrl ? 'btn btn--ghost' : 'btn btn--ember-outline';
+    discussBtn.className =
+      project.liveUrl || project.labUrl ? 'btn btn--ghost' : 'btn btn--ember-outline';
     discussBtn.textContent = '> DISCUSS BUILD';
     discussBtn.addEventListener('click', () => {
       closeProjectModal();
