@@ -11,10 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource/doto": "^6.0.0",
     "@fontsource/inter": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.0",
+    "@fontsource/syne": "^6.0.0",
     "astro": "^7.5.3",
-    "gsap": "^3.12.7",
     "lenis": "^1.2.3",
     "three": "^0.174.0"
   },

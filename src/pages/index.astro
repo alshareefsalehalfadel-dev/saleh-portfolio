@@ -1,547 +1,636 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
+import { ABOUT, IDENTITY, PROJECTS, STATIONS, TICKER_ITEMS } from '../data/portfolio';
+
+const indexStations = STATIONS.filter((s) => s.group === 'index');
+const workStations = STATIONS.filter((s) => s.group === 'work');
+const connectStations = STATIONS.filter((s) => s.group === 'connect');
 ---
 
 <Layout>
-  <!-- Preloader -->
-  <div id="preloader" class="preloader" role="status" aria-live="polite" aria-label="Loading portfolio">
-    <div class="preloader__frame">
-      <div class="preloader__header">
-        <span>LOADING</span>
-        <span id="preloader-pct">00%</span>
+  <div class="foundry-shell">
+    <!-- Desktop Fixed 200px Left Sidebar -->
+    <aside class="foundry-sidebar" aria-label="Primary navigation">
+      <div class="sidebar__top">
+        <a href="#station-00" class="brand-wordmark" data-scroll-to="station-00">
+          <span>{IDENTITY.wordmarkLine1}</span>
+          <span>{IDENTITY.wordmarkLine2}</span>
+        </a>
+
+        <nav class="sidebar__group" aria-label="Index">
+          <p class="sidebar__group-label">└ INDEX</p>
+          <ul class="sidebar__list">
+            {indexStations.map((st) => (
+              <li>
+                <button
+                  type="button"
+                  class={`nav-tag ${st.number === '00' ? 'is-active' : ''}`}
+                  data-nav-station={st.number}
+                  data-scroll-to={st.id}
+                >
+                  <span class="nav-tag__left">
+                    <span class="nav-tag__idx">[{st.number}]</span>
+                    <span>{st.label}</span>
+                  </span>
+                  <span class="nav-tag__pip" aria-hidden="true"></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav class="sidebar__group" aria-label="Selected work">
+          <p class="sidebar__group-label">└ WORK</p>
+          <ul class="sidebar__list">
+            {workStations.map((st) => (
+              <li>
+                <button
+                  type="button"
+                  class="nav-tag"
+                  data-nav-station={st.number}
+                  data-scroll-to={st.id}
+                >
+                  <span class="nav-tag__left">
+                    <span class="nav-tag__idx">[{st.number}]</span>
+                    <span>{st.label}</span>
+                  </span>
+                  <span class="nav-tag__pip" aria-hidden="true"></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav class="sidebar__group" aria-label="Connect">
+          <p class="sidebar__group-label">└ CONNECT</p>
+          <ul class="sidebar__list">
+            {connectStations.map((st) => (
+              <li>
+                <button
+                  type="button"
+                  class="nav-tag"
+                  data-nav-station={st.number}
+                  data-scroll-to={st.id}
+                >
+                  <span class="nav-tag__left">
+                    <span class="nav-tag__idx">[{st.number}]</span>
+                    <span>{st.label}</span>
+                  </span>
+                  <span class="nav-tag__pip" aria-hidden="true"></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
-      <div class="preloader__bar">
-        <div id="preloader-fill" class="preloader__fill"></div>
-      </div>
-      <div class="preloader__meta">
-        <span>{IDENTITY.hudBrand} {IDENTITY.hudMeta}</span>
-      </div>
-    </div>
-  </div>
 
-  <!-- Fixed Full-Viewport WebGL Canvas -->
-  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
-
-  <!-- Static Fallback Perspective Grid (only when WebGL unavailable or ?static=1) -->
-  <div class="static-grid-bg" aria-hidden="true"></div>
-
-  <!-- Subtle CRT Scanline + Transition Glitch Flash -->
-  <div class="crt-overlay" aria-hidden="true"></div>
-  <div id="crt-glitch-flash" class="crt-glitch-flash" data-glitch="idle" aria-hidden="true"></div>
-
-  <!-- Persistent Minimal Corner HUD -->
-  <header class="hud" aria-label="Site navigation and status">
-    <div class="hud__row">
-      <a href="#station-00" class="hud__brand" data-scroll-to="station-00">
-        <span class="hud__brand-name">{IDENTITY.hudBrand}</span>
-        <span class="hud__brand-meta">{IDENTITY.hudMeta}</span>
-      </a>
-
-      <div class="hud__controls">
-        <div id="hud-counter" class="hud__counter" aria-live="polite">
-          STATION [00 / 07]
-        </div>
-        <button
-          id="menu-open-btn"
-          type="button"
-          class="hud__menu-btn"
-          aria-expanded="false"
-          aria-controls="nav-menu"
+      <div class="sidebar__bottom" aria-label="External profiles">
+        <a
+          href={IDENTITY.links.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="sidebar__social"
         >
-          [ MENU ]
-        </button>
-      </div>
-    </div>
-
-    <div class="hud__row hud__row--bottom">
-      <nav class="hud__jump" aria-label="Project quick jump">
-        {PROJECTS.map((project) => (
-          <button
-            type="button"
-            class="hud__jump-btn"
-            data-jump-station={project.stationNumber}
-            data-scroll-to={`station-${project.stationNumber}`}
-            aria-label={`Jump to project ${project.index}: ${project.title}`}
-          >
-            [{project.index}]
-          </button>
-        ))}
-      </nav>
-
-      <div class="hud__scroll" aria-hidden="true">
-        <span id="hud-scroll-pct">00%</span>
-        <div class="hud__scroll-track">
-          <div id="hud-scroll-bar" class="hud__scroll-bar"></div>
-        </div>
-        <span>SCROLL</span>
-      </div>
-    </div>
-  </header>
-
-  <!-- Fullscreen Brutalist Navigation Menu -->
-  <div
-    id="nav-menu"
-    class="nav-menu"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Portfolio navigation menu"
-    aria-hidden="true"
-  >
-    <div class="nav-menu__top">
-      <span class="nav-menu__label">// SYSTEM INDEX // SELECT STATION</span>
-      <button id="menu-close-btn" type="button" class="btn btn--primary">
-        [ CLOSE // ESC ]
-      </button>
-    </div>
-
-    <ul class="nav-menu__list">
-      {STATIONS.map((station) => (
-        <li class="nav-menu__item">
-          <button
-            type="button"
-            class="nav-menu__link"
-            data-menu-scroll={station.id}
-          >
-            <span class="nav-menu__num">[{station.number}]</span>
-            <span class="nav-menu__text">{station.label}</span>
-            <span class="nav-menu__arrow" aria-hidden="true">&gt;</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-
-    <div class="nav-menu__footer">
-      <span>{IDENTITY.email}</span>
-      <div class="nav-menu__socials">
+          <span>GITHUB</span>
+          <span aria-hidden="true">↗</span>
+        </a>
         <a
           href={IDENTITY.links.linkedin}
           target="_blank"
           rel="noopener noreferrer"
-          class="nav-menu__social"
+          class="sidebar__social"
         >
-          LINKEDIN ↗
+          <span>LINKEDIN</span>
+          <span aria-hidden="true">↗</span>
         </a>
         <a
           href={IDENTITY.links.instagram}
           target="_blank"
           rel="noopener noreferrer"
-          class="nav-menu__social"
+          class="sidebar__social"
         >
-          INSTAGRAM ↗
+          <span>INSTAGRAM</span>
+          <span aria-hidden="true">↗</span>
         </a>
         <a
           href={IDENTITY.links.syntech}
           target="_blank"
           rel="noopener noreferrer"
-          class="nav-menu__social"
+          class="sidebar__social"
         >
-          SYNTECH ↗
+          <span>@SYNTECH.SY</span>
+          <span aria-hidden="true">↗</span>
         </a>
       </div>
-    </div>
-  </div>
+    </aside>
 
-  <!-- Main Scroll-Choreographed Stations -->
-  <main id="main-content">
-    <!-- STATION 00: HERO -->
-    <section
-      id="station-00"
-      class="station station--hero"
-      data-station-index="0"
-      aria-label="Introduction"
+    <!-- Mobile Fixed Top Bar (< 1024px) -->
+    <header class="mobile-topbar">
+      <a href="#station-00" class="mobile-topbar__brand" data-scroll-to="station-00">
+        SALEH AL&#8209;FADEL.
+      </a>
+      <button
+        id="menu-open-btn"
+        type="button"
+        class="mobile-menu-btn"
+        aria-expanded="false"
+        aria-controls="mobile-drawer"
+      >
+        [ MENU ]
+      </button>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <div
+      id="mobile-drawer"
+      class="mobile-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mobile navigation"
+      aria-hidden="true"
     >
-      <div class="station__inner hero__grid">
-        <div class="hero__content station-glitch-target">
-          <p class="hero__eyebrow">AASTMT // CO-FOUNDER OF SYNTECH</p>
-          <h1 class="hero__title display-title">{IDENTITY.name}</h1>
-          <p class="hero__desc">
-            Computer Engineering student at the{' '}
-            <strong>Arab Academy for Science, Technology and Maritime Transport (AASTMT)</strong>{' '}
-            and <strong>Co-Founder of SynTech</strong>. Engineering bold 3D web experiences,
-            hardened full-stack systems, and AI-powered products.
-          </p>
-          <div class="hero__actions">
-            <a href="#station-01" class="btn btn--primary" data-scroll-to="station-01">
-              &gt; EXPLORE WORK
-            </a>
-            <a href="#station-07" class="btn btn--secondary" data-scroll-to="station-07">
-              [ CONTACT ]
-            </a>
-          </div>
-        </div>
+      <div class="mobile-drawer__top">
+        <span class="mobile-topbar__brand">SALEH AL&#8209;FADEL.</span>
+        <button id="menu-close-btn" type="button" class="mobile-menu-btn">
+          [ CLOSE ]
+        </button>
+      </div>
 
-        <div class="hero__spacer">
-          <!-- Static fallback ONLY rendered if WebGL is unavailable or ?static=1 -->
-          <div class="static-hero-portrait">
-            <div class="static-hero-portrait__inner">
-              <img
-                src={IDENTITY.portraitPath}
-                alt={IDENTITY.portraitAlt}
-                width="960"
-                height="1280"
-                loading="eager"
-                decoding="sync"
-              />
-            </div>
+      <ul class="mobile-drawer__list">
+        {STATIONS.map((st) => (
+          <li>
+            <button
+              type="button"
+              class={`nav-tag ${st.number === '00' ? 'is-active' : ''}`}
+              data-nav-station={st.number}
+              data-menu-scroll={st.id}
+            >
+              <span class="nav-tag__left">
+                <span class="nav-tag__idx">[{st.number}]</span>
+                <span>{st.label}</span>
+              </span>
+              <span class="nav-tag__pip" aria-hidden="true"></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div class="mobile-drawer__footer">
+        <a href={IDENTITY.links.github} target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+        <a href={IDENTITY.links.linkedin} target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+        <a href={IDENTITY.links.instagram} target="_blank" rel="noopener noreferrer">INSTAGRAM ↗</a>
+        <a href={IDENTITY.links.syntech} target="_blank" rel="noopener noreferrer">@SYNTECH.SY ↗</a>
+      </div>
+    </div>
+
+    <!-- Main Right Foundry Canvas -->
+    <main id="main-content" class="foundry-main">
+      <!-- Top Full-Bleed Scrolling Announcement Ticker -->
+      <div class="ticker" aria-label="Status highlights">
+        <div class="ticker__track">
+          <div class="ticker__group">
+            {TICKER_ITEMS.map((item) => (
+              <span class="ticker__item">
+                <span>{item}</span>
+                <span class="ticker__sep" aria-hidden="true">▸</span>
+              </span>
+            ))}
+          </div>
+          <div class="ticker__group" aria-hidden="true">
+            {TICKER_ITEMS.map((item) => (
+              <span class="ticker__item">
+                <span>{item}</span>
+                <span class="ticker__sep">▸</span>
+              </span>
+            ))}
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- STATIONS 01–05: SELECTED WORK -->
-    {PROJECTS.map((project, idx) => {
-      const stationIdx = idx + 1;
-      const isEven = stationIdx % 2 === 0;
-      return (
+      <div class="canvas-inner">
+        <!-- [00] HERO BAND -->
         <section
-          id={`station-${project.stationNumber}`}
-          class={`station station--project ${isEven ? 'station--project-even' : ''}`}
-          data-station-index={stationIdx}
-          aria-label={`Project ${project.index}: ${project.title}`}
+          id="station-00"
+          class="hero-band"
+          data-station-index="00"
+          aria-label="Hero introduction"
         >
-          <div class="station__inner project-layout">
-            <article class="project-panel station-glitch-target">
-              <div class="project-panel__meta-top">
-                <span>PROJECT {project.index} / 05</span>
-                <span class="project-panel__status">{project.status}</span>
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <div>
+                <p class="eyebrow">
+                  <span class="eyebrow__dot" aria-hidden="true"></span>
+                  <span>[00] // ENGINEERING FOUNDRY © 2026</span>
+                </p>
+                <h1 class="hero-title">
+                  <span class="nowrap">AL&#8209;SHARIF</span><br />
+                  SALEH<br />
+                  <span class="nowrap">AL&#8209;FADEL</span>
+                </h1>
               </div>
 
-              <h2 class="project-panel__title display-title">{project.title}</h2>
+              <div class="hero-copy">
+                <p class="hero-lead">
+                  Computer Engineering student at AASTMT and Co&#8209;Founder of SynTech.
+                  Building real&#8209;time 3D web platforms, hardened full&#8209;stack systems,
+                  and applied AI workflows.
+                </p>
 
-              <div class="project-rows">
-                <div class="project-row">
-                  <span class="project-row__label">INFO</span>
-                  <p class="project-row__value">{project.info}</p>
+                <div class="hero-actions">
+                  <a
+                    href="#station-01"
+                    class="btn btn--ember-outline"
+                    data-scroll-to="station-01"
+                  >
+                    &gt; EXPLORE WORK
+                  </a>
+                  <a href="#station-07" class="btn btn--ghost" data-scroll-to="station-07">
+                    CONTACT
+                  </a>
+                </div>
+              </div>
+
+              <div class="hero-meta-row">
+                <div>
+                  <p class="meta-stat__label">BASE</p>
+                  <p class="meta-stat__value">AASTMT // CE</p>
+                </div>
+                <div>
+                  <p class="meta-stat__label">STUDIO</p>
+                  <p class="meta-stat__value">CO&#8209;FOUNDER @SYNTECH.SY</p>
+                </div>
+                <div>
+                  <p class="meta-stat__label">CERTS</p>
+                  <p class="meta-stat__value">ANTHROPIC · GOOGLE · CISCO</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scoped 3D Obsidian Bust Stage -->
+            <div class="stage-card stage-card--hero" aria-label="Interactive 3D obsidian bust">
+              <canvas id="hero-webgl-canvas" class="stage-card__canvas" aria-hidden="true"></canvas>
+              <div class="hero-static-crop">
+                <img
+                  src={IDENTITY.portraitPath}
+                  alt={IDENTITY.portraitAlt}
+                  width="810"
+                  height="1080"
+                  loading="eager"
+                  decoding="sync"
+                />
+              </div>
+              <div class="stage-card__hud">
+                <span>FIG.00 // OBSIDIAN BUST</span>
+                <span id="hero-stage-status" class="stage-loading-badge">[ LOADING 3D ]</span>
+              </div>
+              <div class="stage-card__hud stage-card__hud--bottom">
+                <span>SALEH-HERO.GLB</span>
+                <span>MOVE CURSOR TO ORBIT</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- [01]–[05] PROJECT SPECIMEN BANDS -->
+        {PROJECTS.map((project) => {
+          const isVelvex = project.id === 'velvex';
+          return (
+            <section
+              id={`station-${project.stationNumber}`}
+              class="project-band"
+              data-station-index={project.stationNumber}
+              aria-label={`Project ${project.index}: ${project.title}`}
+            >
+              <!-- Single-Row JetBrains Mono Metadata Strip -->
+              <div class="meta-strip">
+                <div class="meta-strip__left">
+                  <span class="meta-strip__idx">[{project.index}]</span>
+                  <span>{project.shortTitle}</span>
                 </div>
 
-                <div class="project-row">
-                  <span class="project-row__label">ROLE</span>
-                  <p class="project-row__value project-row__value--role">{project.role}</p>
-                </div>
-
-                <div class="project-row">
-                  <span class="project-row__label">STACK</span>
-                  <ul class="stack-list">
+                <div class="meta-strip__center">
+                  <span class="meta-strip__role">{project.role}</span>
+                  <ul class="stack-tags">
                     {project.stack.map((tech) => (
                       <li class="stack-tag">{tech}</li>
                     ))}
                   </ul>
                 </div>
-              </div>
 
-              <div class="project-panel__actions">
-                <button
-                  type="button"
-                  class="btn btn--primary"
-                  data-open-project={project.id}
-                >
-                  &gt; OPEN PROJECT
-                </button>
-                {project.liveUrl && (
-                  <a
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="btn btn--secondary"
+                <div class="meta-strip__actions">
+                  {project.liveUrl ? (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn btn--ember-outline"
+                    >
+                      {project.liveLabel}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      class="btn btn--ember-outline"
+                      data-open-project={project.id}
+                    >
+                      &gt; OPEN DOSSIER
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    class="btn btn--ghost"
+                    data-open-project={project.id}
                   >
-                    {project.liveLabel} ↗
-                  </a>
-                )}
+                    DETAILS
+                  </button>
+                </div>
               </div>
-            </article>
 
-            <div class="project-stage">
-              <!-- Minimalist brutalist SVG schematic fallback shown ONLY in static mode -->
-              <div class="static-project-wire" aria-hidden="true">
-                {project.sculptureId === 'velvex' && (
-                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
-                    <polygon points="120,18 152,32 162,62 198,84 182,162 150,152 146,184 94,184 90,152 58,162 42,84 78,62 88,32" />
-                    <ellipse cx="120" cy="112" rx="92" ry="26" stroke-dasharray="4 4" opacity="0.65" />
-                    <rect x="96" y="76" width="48" height="16" fill="#FFFFFF" />
-                  </svg>
-                )}
-                {project.sculptureId === 'syntech' && (
-                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
-                    <rect x="52" y="32" width="136" height="136" />
-                    <polygon points="120,44 172,100 120,156 68,100" />
-                    <polygon points="120,66 150,100 120,134 90,100" stroke-dasharray="3 3" />
-                    <circle cx="120" cy="100" r="10" fill="#FFFFFF" />
-                  </svg>
-                )}
-                {project.sculptureId === 'estate' && (
-                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
-                    <polygon points="48,142 120,168 192,142 120,116" />
-                    <polygon points="48,112 120,138 192,112 120,86" />
-                    <polygon points="48,82 120,108 192,82 120,56" />
-                    <polygon points="48,52 120,78 192,52 120,26" />
-                    <line x1="48" y1="52" x2="48" y2="142" opacity="0.55" />
-                    <line x1="192" y1="52" x2="192" y2="142" opacity="0.55" />
-                    <line x1="120" y1="78" x2="120" y2="168" opacity="0.55" />
-                  </svg>
-                )}
-                {project.sculptureId === 'drone' && (
-                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
-                    <line x1="62" y1="58" x2="178" y2="142" />
-                    <line x1="178" y1="58" x2="62" y2="142" />
-                    <circle cx="62" cy="58" r="24" />
-                    <circle cx="178" cy="58" r="24" />
-                    <circle cx="62" cy="142" r="24" />
-                    <circle cx="178" cy="142" r="24" />
-                    <rect x="98" y="80" width="44" height="40" fill="#000000" />
-                    <circle cx="120" cy="100" r="8" fill="#FFFFFF" />
-                  </svg>
-                )}
-                {project.sculptureId === 'minigpt' && (
-                  <svg viewBox="0 0 240 200" fill="none" stroke="#FFFFFF" stroke-width="1.4">
-                    <rect x="44" y="34" width="152" height="22" />
-                    <rect x="44" y="74" width="152" height="22" />
-                    <rect x="44" y="114" width="152" height="22" />
-                    <polyline points="48,176 80,154 116,146 156,143 196,141" stroke-width="2" />
-                    <line x1="76" y1="56" x2="76" y2="74" opacity="0.6" />
-                    <line x1="120" y1="56" x2="164" y2="74" opacity="0.6" />
-                    <line x1="164" y1="96" x2="76" y2="114" opacity="0.6" />
-                  </svg>
+              <!-- Project Display Content -->
+              <div class={`project-body ${isVelvex ? 'project-body--split' : ''}`}>
+                <div class="project-body__content">
+                  <h2 class="project-title">{project.title}</h2>
+                  <p class="project-desc">{project.info}</p>
+
+                  <div class="metrics-grid">
+                    {project.metrics.map((metric) => (
+                      <div class="metric-cell">
+                        <p class="metric-cell__label">{metric.label}</p>
+                        <p class="metric-cell__value">{metric.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {isVelvex && (
+                  <div
+                    class="stage-card stage-card--hoodie"
+                    aria-label="Interactive 3D Velvex hoodie"
+                  >
+                    <canvas
+                      id="velvex-webgl-canvas"
+                      class="stage-card__canvas"
+                      aria-hidden="true"
+                    ></canvas>
+                    <div class="hoodie-static-svg" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 240 200"
+                        fill="none"
+                        stroke="#efefef"
+                        stroke-width="1.5"
+                      >
+                        <polygon points="120,18 152,32 162,62 198,84 182,162 150,152 146,184 94,184 90,152 58,162 42,84 78,62 88,32" />
+                        <rect x="96" y="76" width="48" height="16" stroke="#ff4d00" />
+                      </svg>
+                    </div>
+                    <div class="stage-card__hud">
+                      <span>FIG.01 // 38K TRI GARMENT</span>
+                      <span id="velvex-stage-status" class="stage-loading-badge">
+                        [ LOADING 3D ]
+                      </span>
+                    </div>
+                    <div class="stage-card__hud stage-card__hud--bottom">
+                      <span>VELVEX-HOODIE.GLB</span>
+                      <span>DRAG TO ROTATE</span>
+                    </div>
+                  </div>
                 )}
               </div>
+            </section>
+          );
+        })}
+
+        <!-- [06] ABOUT & CREDENTIALS -->
+        <section
+          id="station-06"
+          class="about-band"
+          data-station-index="06"
+          aria-label="About and credentials"
+        >
+          <div class="meta-strip">
+            <div class="meta-strip__left">
+              <span class="meta-strip__idx">[06]</span>
+              <span>ABOUT &amp; CREDENTIALS</span>
+            </div>
+            <div class="meta-strip__center">
+              <span class="meta-strip__role">AASTMT · SYNTECH · AI CERTIFICATIONS</span>
+            </div>
+          </div>
+
+          <div class="band-body about-grid">
+            <div>
+              <h2 class="section-heading">ABOUT ME</h2>
+              <p class="body-copy">{ABOUT.intro}</p>
+
+              <ul class="spec-table">
+                {ABOUT.credentials.map((cred) => (
+                  <li>
+                    <span class="spec-table__key">{cred.issuer}</span>
+                    <div class="spec-table__val">
+                      <strong>{cred.title}</strong>
+                      <span class="spec-table__sub">{cred.detail}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h2 class="section-heading">WHO I WORK WITH</h2>
+              <p class="body-copy">{ABOUT.whoIWorkWith}</p>
+
+              <ul class="spec-table">
+                {ABOUT.tiers.map((tier) => (
+                  <li>
+                    <span class="spec-table__key">
+                      {tier.index} // {tier.name}
+                    </span>
+                    <span class="spec-table__val">{tier.scope}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
-      );
-    })}
 
-    <!-- STATION 06: ABOUT ME & WHO I WORK WITH -->
-    <section
-      id="station-06"
-      class="station station--about"
-      data-station-index="6"
-      aria-label="About me and who I work with"
-    >
-      <div class="station__inner about-grid">
-        <article class="about-panel station-glitch-target">
-          <div>
-            <p class="about-panel__index">STATION [06 // A] — PROFILE</p>
-            <h2 class="about-panel__title display-title">
-              about me.
-            </h2>
-            <p class="about-panel__body">
-              {ABOUT.intro} Backed by <strong>AI Certifications from Anthropic, Google, and Cisco</strong>.
-            </p>
+        <!-- [07] CONTACT TERMINAL -->
+        <section
+          id="station-07"
+          class="contact-band"
+          data-station-index="07"
+          aria-label="Contact terminal"
+        >
+          <div class="meta-strip">
+            <div class="meta-strip__left">
+              <span class="meta-strip__idx">[07]</span>
+              <span>CONTACT TERMINAL</span>
+            </div>
+            <div class="meta-strip__center">
+              <span class="meta-strip__role">RESPONSE TIME &lt; 24HRS // CLIENT-SIDE MAILTO</span>
+            </div>
           </div>
 
-          <div>
-            <button
-              id="credentials-toggle-btn"
-              type="button"
-              class="btn btn--secondary credentials-toggle"
-              aria-expanded="false"
-              aria-controls="credentials-drawer"
-            >
-              &gt; LEARN MORE
-            </button>
+          <div class="band-body">
+            <h2 class="section-heading">LET&apos;S BUILD YOUR NEXT PROJECT</h2>
+            <p class="body-copy">
+              Fill a quick brief below to open a pre-formatted email draft, or copy my direct
+              contact details.
+            </p>
 
-            <div id="credentials-drawer" class="credentials-drawer" aria-hidden="true">
-              <div class="credentials-drawer__inner">
-                <ul class="credentials-list">
-                  {ABOUT.credentials.map((cred) => (
-                    <li class="credentials-item">
-                      <span class="credentials-item__issuer">{cred.issuer}</span>
-                      <div>
-                        <p class="credentials-item__title">{cred.title}</p>
-                        <p class="credentials-item__detail">{cred.detail}</p>
-                      </div>
-                    </li>
-                  ))}
+            <div class="contact-grid">
+              <form id="contact-form" class="contact-form" novalidate>
+                <div class="field field--hp" aria-hidden="true">
+                  <label for="contact-website">Website</label>
+                  <input
+                    id="contact-website"
+                    name="website"
+                    type="text"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="contact-name" class="field__label">NAME / COMPANY</label>
+                  <input
+                    id="contact-name"
+                    name="name"
+                    type="text"
+                    class="field__input"
+                    placeholder="Your name or company"
+                    required
+                    autocomplete="name"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="contact-email" class="field__label">EMAIL</label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    class="field__input"
+                    placeholder="you@domain.com"
+                    required
+                    autocomplete="email"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="contact-message" class="field__label">PROJECT BRIEF</label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    class="field__input"
+                    placeholder="Scope, goals, timeline..."
+                    required
+                  ></textarea>
+                </div>
+
+                <div>
+                  <button type="submit" class="btn btn--ember-outline">
+                    &gt; SEND BRIEF
+                  </button>
+                </div>
+
+                <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+              </form>
+
+              <div class="contact-direct">
+                <div class="copy-card">
+                  <p class="copy-card__label">EMAIL</p>
+                  <p class="copy-card__value">{IDENTITY.email}</p>
+                  <button
+                    type="button"
+                    class="btn btn--ghost"
+                    data-copy-value={IDENTITY.email}
+                    data-copy-label="COPY EMAIL"
+                  >
+                    [ COPY EMAIL ]
+                  </button>
+                </div>
+
+                <div class="copy-card">
+                  <p class="copy-card__label">PHONE</p>
+                  <p class="copy-card__value">{IDENTITY.phone}</p>
+                  <button
+                    type="button"
+                    class="btn btn--ghost"
+                    data-copy-value={IDENTITY.phone}
+                    data-copy-label="COPY PHONE"
+                  >
+                    [ COPY PHONE ]
+                  </button>
+                </div>
+
+                <ul class="direct-links">
+                  <li>
+                    <a
+                      href={IDENTITY.links.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="direct-link"
+                    >
+                      <span>GITHUB</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href={IDENTITY.links.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="direct-link"
+                    >
+                      <span>LINKEDIN</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href={IDENTITY.links.instagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="direct-link"
+                    >
+                      <span>INSTAGRAM</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href={IDENTITY.links.syntech}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="direct-link"
+                    >
+                      <span>SYNTECH (@SYNTECH.SY)</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
                 </ul>
               </div>
             </div>
           </div>
-        </article>
+        </section>
 
-        <article class="about-panel station-glitch-target">
-          <div>
-            <p class="about-panel__index">STATION [06 // B] — COLLABORATION</p>
-            <h2 class="about-panel__title display-title">
-              who i work with.
-            </h2>
-            <p class="about-panel__body">{ABOUT.whoIWorkWith}</p>
-          </div>
-
-          <ul class="about-pillars">
-            <li>
-              <span>01 // FOUNDERS</span>
-              <span>MVP TO LAUNCH</span>
-            </li>
-            <li>
-              <span>02 // STARTUPS</span>
-              <span>3D + FULL-STACK</span>
-            </li>
-            <li>
-              <span>03 // BRANDS</span>
-              <span>FLAGSHIP WEB</span>
-            </li>
-            <li>
-              <span>04 // SYNTECH</span>
-              <span>AI WORKFLOWS</span>
-            </li>
-          </ul>
-        </article>
+        <footer class="foundry-footer">
+          <span>{IDENTITY.hudBrand} {IDENTITY.hudMeta}</span>
+          <span class="foundry-footer__right">
+            <span>AASTMT // SYNTECH</span>
+            <button
+              id="privacy-open-btn"
+              type="button"
+              class="footer-legal-btn"
+              aria-controls="privacy-modal-backdrop"
+            >
+              [ PRIVACY ]
+            </button>
+          </span>
+        </footer>
       </div>
-    </section>
-
-    <!-- STATION 07: CONTACT -->
-    <section
-      id="station-07"
-      class="station station--contact"
-      data-station-index="7"
-      aria-label="Contact"
-    >
-      <div class="station__inner">
-        <div class="contact-panel station-glitch-target">
-          <div class="contact-panel__top">
-            <p class="contact-panel__index">STATION [07 / 07] — TERMINAL CONTACT</p>
-            <h2 class="contact-panel__title display-title">
-              let&apos;s talk about your next project.
-            </h2>
-            <p class="contact-panel__sub">fill a quick form and I reach out in 24hrs</p>
-          </div>
-
-          <div class="contact-grid">
-            <form id="contact-form" class="contact-form" novalidate>
-              <div class="field field--hp" aria-hidden="true">
-                <label for="contact-website">Website</label>
-                <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
-              </div>
-
-              <div class="field">
-                <label for="contact-name" class="field__label">NAME</label>
-                <input
-                  id="contact-name"
-                  name="name"
-                  type="text"
-                  class="field__input"
-                  placeholder="Your name or company"
-                  required
-                  autocomplete="name"
-                />
-              </div>
-
-              <div class="field">
-                <label for="contact-email" class="field__label">EMAIL</label>
-                <input
-                  id="contact-email"
-                  name="email"
-                  type="email"
-                  class="field__input"
-                  placeholder="you@domain.com"
-                  required
-                  autocomplete="email"
-                />
-              </div>
-
-              <div class="field">
-                <label for="contact-message" class="field__label">PROJECT BRIEF</label>
-                <textarea
-                  id="contact-message"
-                  name="message"
-                  class="field__input"
-                  placeholder="Scope, goals, timeline..."
-                  required
-                ></textarea>
-              </div>
-
-              <div class="hero__actions">
-                <button type="submit" class="btn btn--primary">
-                  &gt; SEND BRIEF
-                </button>
-              </div>
-
-              <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
-            </form>
-
-            <div class="contact-direct">
-              <div class="copy-block">
-                <p class="copy-block__label">EMAIL</p>
-                <p class="copy-block__value">{IDENTITY.email}</p>
-                <button
-                  type="button"
-                  class="btn btn--secondary"
-                  data-copy-value={IDENTITY.email}
-                  data-copy-label="COPY EMAIL"
-                >
-                  [ COPY EMAIL ]
-                </button>
-              </div>
-
-              <div class="copy-block">
-                <p class="copy-block__label">PHONE</p>
-                <p class="copy-block__value">{IDENTITY.phone}</p>
-                <button
-                  type="button"
-                  class="btn btn--secondary"
-                  data-copy-value={IDENTITY.phone}
-                  data-copy-label="COPY PHONE"
-                >
-                  [ COPY PHONE ]
-                </button>
-              </div>
-
-              <ul class="terminal-links">
-                <li>
-                  <a
-                    href={IDENTITY.links.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="terminal-link"
-                  >
-                    <span>&gt; LINKEDIN</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={IDENTITY.links.instagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="terminal-link"
-                  >
-                    <span>&gt; INSTAGRAM</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={IDENTITY.links.syntech}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="terminal-link"
-                  >
-                    <span>&gt; SYNTECH (@SYNTECH.SY)</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <footer class="site-footer">
-            <span>{IDENTITY.hudBrand} {IDENTITY.hudMeta}</span>
-            <span class="site-footer__right">
-              <span>AASTMT // SYNTECH</span>
-              <button
-                id="privacy-open-btn"
-                type="button"
-                class="footer-legal-btn"
-                aria-controls="privacy-modal-backdrop"
-              >
-                [ PRIVACY ]
-              </button>
-            </span>
-          </footer>
-        </div>
-      </div>
-    </section>
-  </main>
+    </main>
+  </div>
 
   <!-- Project Dossier Modal -->
   <div
@@ -552,10 +641,10 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
     aria-labelledby="modal-title"
     aria-hidden="true"
   >
-    <div id="project-modal" class="modal">
+    <div class="modal">
       <div class="modal__top">
         <span id="modal-meta" class="modal__meta">PROJECT 01 / 05</span>
-        <button id="modal-close-btn" type="button" class="btn btn--secondary">
+        <button id="modal-close-btn" type="button" class="btn btn--ghost">
           [ CLOSE // ESC ]
         </button>
       </div>
@@ -563,13 +652,13 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
       <h3 id="modal-title" class="modal__title"></h3>
       <p id="modal-desc" class="modal__desc"></p>
 
-      <p class="modal__section-label">ROLE</p>
-      <p id="modal-role" class="project-row__value project-row__value--role"></p>
+      <p class="modal__label">ROLE</p>
+      <p id="modal-role" class="project-desc"></p>
 
-      <p class="modal__section-label">STACK</p>
-      <ul id="modal-stack" class="stack-list"></ul>
+      <p class="modal__label">STACK</p>
+      <ul id="modal-stack" class="stack-tags"></ul>
 
-      <p class="modal__section-label">KEY ARCHITECTURE</p>
+      <p class="modal__label">KEY ARCHITECTURE</p>
       <ul id="modal-highlights" class="modal__highlights"></ul>
 
       <div id="modal-actions" class="modal__actions"></div>
@@ -585,10 +674,10 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
     aria-labelledby="privacy-modal-title"
     aria-hidden="true"
   >
-    <div id="privacy-modal" class="modal">
+    <div class="modal">
       <div class="modal__top">
         <span class="modal__meta">LEGAL // PRIVACY &amp; SECURITY NOTICE</span>
-        <button id="privacy-close-btn" type="button" class="btn btn--secondary">
+        <button id="privacy-close-btn" type="button" class="btn btn--ghost">
           [ CLOSE // ESC ]
         </button>
       </div>
@@ -601,8 +690,8 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
 
       <ul class="modal__highlights">
         <li>
-          100% self-hosted typography (Doto &amp; Inter via @fontsource). Zero requests are sent to
-          Google Fonts or external font CDNs.
+          100% self-hosted typography (JetBrains Mono, Syne, Inter via @fontsource). Zero requests
+          are sent to Google Fonts or external font CDNs.
         </li>
         <li>
           The contact form runs client-side only and opens a draft in your own email client
@@ -613,13 +702,13 @@ import { ABOUT, IDENTITY, PROJECTS, STATIONS } from '../data/portfolio';
           when explicitly clicked.
         </li>
         <li>
-          External links (VELVEX, GitHub, LinkedIn, Instagram, SynTech) open in new tabs with
-          rel=&quot;noopener noreferrer&quot; and are governed by their own privacy policies.
+          External links open in new tabs with rel=&quot;noopener noreferrer&quot; and are governed
+          by their own privacy policies.
         </li>
       </ul>
 
       <div class="modal__actions">
-        <button id="privacy-ack-btn" type="button" class="btn btn--primary">
+        <button id="privacy-ack-btn" type="button" class="btn btn--ember-outline">
           [ ACKNOWLEDGED ]
         </button>
       </div>

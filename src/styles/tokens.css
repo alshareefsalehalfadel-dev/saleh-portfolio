@@ -1,44 +1,40 @@
 :root {
-  /* Strict High-Contrast Monochrome Palette */
-  --bg: #000000;
-  --surface: #070707;
-  --surface-elevated: #0e0e0e;
-  --surface-scrim: rgba(0, 0, 0, 0.88);
-  --ink-primary: #ffffff;
-  --ink-body: #e5e5e5;
-  --ink-label: #c4c4c4;
-  --line: rgba(255, 255, 255, 0.22);
-  --line-strong: rgba(255, 255, 255, 0.72);
-  --line-solid: #ffffff;
+  /* Basement Foundry + 3D Hybrid Design Tokens */
+  --color-foundry-black: #121212;
+  --color-foundry-surface: #181818;
+  --color-stage-void: #0b0b0c;
+  --color-bone-white: #efefef;
+  --color-chalk-white: #e2e8f0;
+  --color-soot: #3a3a3a;
+  --color-ash: #747474;
+  --color-ember-orange: #ff4d00;
 
-  /* Max 2 Fonts */
-  --font-display: 'Doto', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* Self-Hosted Typography */
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-display: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Brutalist Zero-Radius Geometry */
-  --radius: 0px;
+  /* Foundry Radii (flat elevation — zero drop shadows) */
+  --radius-sm: 2.8px;
+  --radius-lg: 8px;
 
-  /* Spacing & Layout */
-  --hud-pad-x: clamp(16px, 2.8vw, 40px);
-  --hud-pad-y: clamp(14px, 2.2vw, 28px);
-  --section-pad-x: clamp(20px, 5vw, 72px);
+  /* Layout Rhythm */
+  --sidebar-w: 200px;
+  --mobile-bar-h: 56px;
+  --band-pad-x: clamp(20px, 3vw, 44px);
+  --band-gap: 64px;
   --content-max: 1440px;
 
-  /* Emil Kowalski Motion Curves */
+  /* Snappy Compositor Transitions */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --dur-press: 140ms;
-  --dur-ui: 180ms;
-  --dur-enter: 220ms;
-  --dur-modal-in: 240ms;
-  --dur-modal-out: 180ms;
+  --dur-press: 130ms;
+  --dur-ui: 170ms;
+  --dur-modal-in: 220ms;
+  --dur-modal-out: 160ms;
 
-  /* Layers */
-  --z-canvas: 0;
-  --z-crt: 10;
-  --z-content: 20;
-  --z-hud: 40;
-  --z-modal: 60;
-  --z-menu: 70;
-  --z-preloader: 100;
+  /* Stacking Layers */
+  --z-sidebar: 40;
+  --z-mobile-bar: 45;
+  --z-drawer: 60;
+  --z-modal: 70;
 }

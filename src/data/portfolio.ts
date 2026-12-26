@@ -1,3 +1,8 @@
+export interface ProjectMetric {
+  label: string;
+  value: string;
+}
+
 export interface ProjectItem {
   id: string;
   index: string;
@@ -7,6 +12,7 @@ export interface ProjectItem {
   info: string;
   role: string;
   stack: string[];
+  metrics: ProjectMetric[];
   liveUrl: string | null;
   liveLabel: string | null;
   highlights: string[];
@@ -23,21 +29,31 @@ export interface CredentialItem {
 
 export const IDENTITY = {
   name: 'Al-Sharif Saleh Al-Fadel',
+  wordmarkLine1: 'SALEH',
+  wordmarkLine2: 'AL-FADEL.',
   hudBrand: 'AL-SHARIF SALEH AL-FADEL.',
   hudMeta: '// portfolio © 2026',
   positioning:
-    'Computer Engineering student at the Arab Academy for Science, Technology and Maritime Transport (AASTMT) and Co-Founder of SynTech. Engineering bold 3D web experiences, hardened full-stack systems, and AI-powered products.',
+    'Computer Engineering student at AASTMT and Co-Founder of SynTech. Building real-time 3D web platforms, hardened full-stack systems, and applied AI workflows.',
   portraitPath: '/images/hero-portrait.jpg',
   portraitAlt: 'Al-Sharif Saleh Al-Fadel in a tailored dark pinstripe suit',
   email: 'alshareefsalehalfadel@gmail.com',
   phone: '0991818383',
   phoneDisplay: '+963 0991 818 383',
   links: {
+    github: 'https://github.com/alshareefsalehalfadel-dev',
     linkedin: 'https://www.linkedin.com/in/al-shareaf-saleh-al-fadel-a3125a38b',
     instagram: 'https://www.instagram.com/saleh_m_al_fadel',
     syntech: 'https://www.instagram.com/syntech.sy',
   },
 } as const;
+
+export const TICKER_ITEMS = [
+  'COMPUTER ENGINEERING // AASTMT',
+  'CO-FOUNDER @SYNTECH.SY',
+  'AI SYSTEMS & FULL-STACK',
+  'AVAILABLE FOR SELECT BUILDS',
+] as const;
 
 export const PROJECTS: ProjectItem[] = [
   {
@@ -46,11 +62,17 @@ export const PROJECTS: ProjectItem[] = [
     stationNumber: '01',
     title: 'VELVEX',
     shortTitle: 'VELVEX',
-    info: 'Darkroom-editorial 3D custom streetwear storefront & hardened 5-module admin platform on Cloudflare Workers + D1 SQL, featuring a 38,000-triangle interactive Three.js hoodie studio and 267 studio photos.',
-    role: 'Design · Development · 3D Motion · Security',
+    info: 'Darkroom-editorial 3D custom streetwear storefront and hardened 5-module admin platform running on Cloudflare Workers + D1 SQL with an interactive Three.js hoodie configurator.',
+    role: 'Design · Full-Stack · 3D · Security',
     stack: ['Cloudflare Workers', 'D1 SQL', 'Three.js', 'Next.js', 'TypeScript', 'GLSL'],
+    metrics: [
+      { label: '3D MESH', value: '38,000 TRIS' },
+      { label: 'ASSET BANK', value: '267 PHOTOS' },
+      { label: 'ADMIN SUITE', value: '5 MODULES' },
+      { label: 'RUNTIME', value: 'CF WORKERS + D1' },
+    ],
     liveUrl: 'https://velvex-web.alshareefsalehalfadel.workers.dev',
-    liveLabel: 'VISIT LIVE SITE',
+    liveLabel: 'LIVE SITE ↗',
     highlights: [
       '38,000-triangle interactive Three.js hoodie studio with real-time material and print customization.',
       '267 curated studio photographs organized under strict zero-alteration asset pipelines.',
@@ -67,11 +89,17 @@ export const PROJECTS: ProjectItem[] = [
     stationNumber: '02',
     title: 'SYNTECH',
     shortTitle: 'SYNTECH',
-    info: 'Co-Founder of SynTech, a technology company building high-craft 3D web platforms, full-stack products, and AI workflows.',
+    info: 'Co-Founder of SynTech, a technology company shipping high-craft 3D web platforms, hardened full-stack products, and custom AI automation workflows.',
     role: 'Co-Founder · Engineering · Brand Systems',
-    stack: ['3D WebGL', 'Full-Stack Architecture', 'AI Workflows', 'Brand Systems'],
+    stack: ['3D WebGL', 'Full-Stack', 'AI Workflows', 'Brand Systems'],
+    metrics: [
+      { label: 'ROLE', value: 'CO-FOUNDER' },
+      { label: 'PRACTICE', value: '3D WEB + AI' },
+      { label: 'DELIVERY', value: 'END-TO-END' },
+      { label: 'STATUS', value: 'ACTIVE' },
+    ],
     liveUrl: 'https://www.instagram.com/syntech.sy',
-    liveLabel: 'OPEN @SYNTECH.SY',
+    liveLabel: '@SYNTECH.SY ↗',
     highlights: [
       'Technical direction and engineering leadership for founders, startups, and ambitious brands.',
       'Production 3D WebGL web platforms engineered for crisp aesthetics and high frame rates.',
@@ -88,9 +116,15 @@ export const PROJECTS: ProjectItem[] = [
     stationNumber: '03',
     title: 'ESTATE BOARD',
     shortTitle: 'ESTATE BOARD',
-    info: 'Native C# (.NET 8) + SQLite Windows desktop platform for real-estate portfolio management with interactive building floor maps, multi-currency ledgers (SYP, USD, EUR, TRY), and bilingual English/Arabic RTL support.',
+    info: 'Native C# (.NET 8) + SQLite Windows desktop platform for real-estate portfolio management with interactive building floor maps, multi-currency ledgers, and bilingual RTL support.',
     role: 'Architecture · Desktop UI · SQLite',
-    stack: ['C#', '.NET 8', 'SQLite', 'Interactive Floor Maps', 'RTL / Bilingual'],
+    stack: ['C#', '.NET 8', 'SQLite', 'Floor Maps', 'RTL / Bilingual'],
+    metrics: [
+      { label: 'RUNTIME', value: 'C# / .NET 8' },
+      { label: 'DATABASE', value: 'LOCAL SQLITE' },
+      { label: 'LEDGERS', value: 'SYP · USD · EUR · TRY' },
+      { label: 'LOCALIZATION', value: 'EN LTR / AR RTL' },
+    ],
     liveUrl: null,
     liveLabel: null,
     highlights: [
@@ -110,10 +144,16 @@ export const PROJECTS: ProjectItem[] = [
     title: 'AUTONOMOUS FIREFIGHTING DRONE',
     shortTitle: 'FIRE DRONE',
     info: 'AASTMT Computer Engineering graduation project: autonomous loitering drone engineered for terminal target-locking and direct-impact wildfire suppression.',
-    role: 'Embedded Systems · Computer Vision · Hardware',
+    role: 'Embedded · Computer Vision · Hardware',
     stack: ['Embedded C/C++', 'Computer Vision', 'Flight Control', 'Autonomous Guidance'],
+    metrics: [
+      { label: 'PROGRAM', value: 'AASTMT CAPSTONE' },
+      { label: 'MISSION', value: 'LOITER & LOCK' },
+      { label: 'PERCEPTION', value: 'ONBOARD CV' },
+      { label: 'TARGET', value: 'WILDFIRE SUPPRESSION' },
+    ],
     liveUrl: 'https://github.com/alshareefsalehalfadel-dev/fire-drone',
-    liveLabel: 'VIEW GITHUB REPO',
+    liveLabel: 'GITHUB REPO ↗',
     highlights: [
       'Autonomous loitering mission profile designed for rapid wildfire hotspot detection.',
       'Real-time onboard computer vision pipeline performing terminal target-locking.',
@@ -130,11 +170,17 @@ export const PROJECTS: ProjectItem[] = [
     stationNumber: '05',
     title: 'MINI-GPT',
     shortTitle: 'MINI-GPT',
-    info: 'Custom autoregressive transformer built and trained from first principles in PyTorch on CUDA with convergence loss telemetry.',
+    info: 'Custom autoregressive transformer built and trained from first principles in PyTorch on CUDA with convergence loss telemetry and token sampling.',
     role: 'Deep Learning · PyTorch · CUDA',
-    stack: ['PyTorch', 'CUDA', 'Transformer Architecture', 'Autoregressive LM'],
+    stack: ['PyTorch', 'CUDA', 'Transformers', 'Autoregressive LM'],
+    metrics: [
+      { label: 'ARCHITECTURE', value: 'CAUSAL TRANSFORMER' },
+      { label: 'FRAMEWORK', value: 'PYTORCH' },
+      { label: 'COMPUTE', value: 'NVIDIA CUDA' },
+      { label: 'TELEMETRY', value: 'LOSS CONVERGENCE' },
+    ],
     liveUrl: 'https://github.com/alshareefsalehalfadel-dev/mini-gpt',
-    liveLabel: 'VIEW GITHUB REPO',
+    liveLabel: 'GITHUB REPO ↗',
     highlights: [
       'Implemented multi-head causal self-attention, layer normalization, and positional embeddings from scratch.',
       'GPU-accelerated CUDA training pipeline with batched tokenization and gradient optimization.',
@@ -149,7 +195,7 @@ export const PROJECTS: ProjectItem[] = [
 
 export const ABOUT = {
   intro:
-    'Computer Engineering student at the Arab Academy for Science, Technology and Maritime Transport (AASTMT). I build systems where visual engineering, hardened backend architecture, and applied AI intersect — from custom WebGL shaders and edge-deployed storefronts to native desktop software, autonomous hardware, and transformers trained from scratch.',
+    'Computer Engineering student at the Arab Academy for Science, Technology and Maritime Transport (AASTMT). I build systems where visual engineering, hardened backend architecture, and applied AI intersect — from real-time WebGL and edge storefronts to native desktop software, autonomous hardware, and transformers trained from scratch.',
   credentials: [
     {
       issuer: 'ANTHROPIC',
@@ -173,16 +219,22 @@ export const ABOUT = {
     },
   ] as CredentialItem[],
   whoIWorkWith:
-    'As Co-Founder of SynTech, I partner directly with founders, startups, and ambitious brands that refuse generic templates. Whether you need a flagship 3D web experience, a hardened full-stack product, or production AI workflows, we ship high-contrast systems built to hold up under real load.',
+    'As Co-Founder of SynTech (@syntech.sy), I partner directly with founders, startups, and ambitious brands that refuse generic templates — shipping flagship 3D web experiences, hardened full-stack products, and production AI workflows.',
+  tiers: [
+    { index: '01', name: 'FOUNDERS', scope: 'MVP → PRODUCTION LAUNCH' },
+    { index: '02', name: 'STARTUPS', scope: '3D WEB + FULL-STACK' },
+    { index: '03', name: 'BRANDS', scope: 'FLAGSHIP EDITORIAL SITES' },
+    { index: '04', name: 'SYNTECH', scope: 'AI WORKFLOW AUTOMATION' },
+  ],
 } as const;
 
 export const STATIONS = [
-  { id: 'station-00', number: '00', label: 'HERO' },
-  { id: 'station-01', number: '01', label: 'VELVEX' },
-  { id: 'station-02', number: '02', label: 'SYNTECH' },
-  { id: 'station-03', number: '03', label: 'ESTATE BOARD' },
-  { id: 'station-04', number: '04', label: 'FIRE DRONE' },
-  { id: 'station-05', number: '05', label: 'MINI-GPT' },
-  { id: 'station-06', number: '06', label: 'ABOUT' },
-  { id: 'station-07', number: '07', label: 'CONTACT' },
+  { id: 'station-00', number: '00', label: 'HERO', group: 'index' },
+  { id: 'station-01', number: '01', label: 'VELVEX', group: 'work' },
+  { id: 'station-02', number: '02', label: 'SYNTECH', group: 'work' },
+  { id: 'station-03', number: '03', label: 'ESTATE BOARD', group: 'work' },
+  { id: 'station-04', number: '04', label: 'FIRE DRONE', group: 'work' },
+  { id: 'station-05', number: '05', label: 'MINI-GPT', group: 'work' },
+  { id: 'station-06', number: '06', label: 'ABOUT', group: 'connect' },
+  { id: 'station-07', number: '07', label: 'CONTACT', group: 'connect' },
 ] as const;

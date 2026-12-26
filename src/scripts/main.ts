@@ -1,10 +1,6 @@
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { IDENTITY, PROJECTS } from '../data/portfolio';
-import { initPortfolioScene, type SceneController } from '../webgl/scene';
-
-gsap.registerPlugin(ScrollTrigger);
+import { mountHeroBustStage, mountVelvexHoodieStage } from '../webgl/stages';
 
 declare global {
   interface Window {
@@ -12,31 +8,24 @@ declare global {
       webglActive: boolean;
       backend: 'webgl2' | 'webgl1' | 'static';
       initError: string | null;
-      activeStation: number;
+      activeStation: string;
       ready: boolean;
-      framesRendered: number;
+      heroFrames: number;
+      velvexFrames: number;
       heroModelLoaded: boolean;
       velvexModelLoaded: boolean;
     };
   }
 }
 
-const state: {
-  webglActive: boolean;
-  backend: 'webgl2' | 'webgl1' | 'static';
-  initError: string | null;
-  activeStation: number;
-  ready: boolean;
-  framesRendered: number;
-  heroModelLoaded: boolean;
-  velvexModelLoaded: boolean;
-} = {
+const state = {
   webglActive: false,
-  backend: 'static',
-  initError: null,
-  activeStation: 0,
-  ready: false,
-  framesRendered: 0,
+  backend: 'static' as 'webgl2' | 'webgl1' | 'static',
+  initError: null as string | null,
+  activeStation: '00',
+  ready: true,
+  heroFrames: 0,
+  velvexFrames: 0,
   heroModelLoaded: false,
   velvexModelLoaded: false,
 };
@@ -45,220 +34,135 @@ window.__SALEH_PORTFOLIO__ = state;
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const forceStatic = new URLSearchParams(window.location.search).get('static') === '1';
 
-const preloader = document.getElementById('preloader');
-const preloaderPct = document.getElementById('preloader-pct');
-const preloaderFill = document.getElementById('preloader-fill');
-const hudCounter = document.getElementById('hud-counter');
-const hudScrollPct = document.getElementById('hud-scroll-pct');
-const hudScrollBar = document.getElementById('hud-scroll-bar');
-const glitchFlash = document.getElementById('crt-glitch-flash');
-const jumpButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-jump-station]'));
+const heroCanvas = document.getElementById('hero-webgl-canvas') as HTMLCanvasElement | null;
+const velvexCanvas = document.getElementById('velvex-webgl-canvas') as HTMLCanvasElement | null;
+const heroStatus = document.getElementById('hero-stage-status');
+const velvexStatus = document.getElementById('velvex-stage-status');
 
-let currentPct = 0;
-function setPreloaderProgress(pct: number) {
-  currentPct = Math.max(currentPct, Math.min(100, Math.round(pct)));
-  if (preloaderPct) {
-    preloaderPct.textContent = `${String(currentPct).padStart(2, '0')}%`;
-  }
-  if (preloaderFill) {
-    preloaderFill.style.transform = `scaleX(${currentPct / 100})`;
-  }
-}
-
-let preloaderDismissed = false;
-function dismissPreloader() {
-  if (preloaderDismissed) return;
-  preloaderDismissed = true;
-  setPreloaderProgress(100);
-  state.ready = true;
-  if (preloader) {
-    preloader.classList.add('is-hidden');
-    window.setTimeout(() => {
-      preloader.style.display = 'none';
-    }, 320);
-  }
-}
-
-// Hard safety cap so preloader never stalls on slow connections or headless environments
-const preloaderCapTimer = window.setTimeout(dismissPreloader, 3500);
-
-let glitchTimer = 0;
-function pulseGlitchUI() {
-  if (prefersReducedMotion || !glitchFlash) return;
-  glitchFlash.setAttribute('data-glitch', 'active');
-  document.body.classList.add('is-glitching');
-  window.clearTimeout(glitchTimer);
-  glitchTimer = window.setTimeout(() => {
-    glitchFlash.setAttribute('data-glitch', 'idle');
-    document.body.classList.remove('is-glitching');
-  }, 190);
-}
-
-let sceneController: SceneController | null = null;
-
-function setActiveStation(idx: number) {
-  const clamped = Math.max(0, Math.min(7, idx));
-  if (clamped === state.activeStation && hudCounter?.textContent?.includes(`[0${clamped}`)) {
-    return;
-  }
-  const changed = clamped !== state.activeStation;
-  state.activeStation = clamped;
-
-  if (hudCounter) {
-    hudCounter.textContent = `STATION [0${clamped} / 07]`;
-  }
-
-  jumpButtons.forEach((btn) => {
-    const target = Number(btn.dataset.jumpStation);
-    btn.classList.toggle('is-active', target === clamped);
-  });
-
-  if (sceneController) {
-    sceneController.setActiveStation(clamped);
-  }
-
-  if (changed && state.ready) {
-    pulseGlitchUI();
-  }
-}
-
-// Initialize WebGL or clean static fallback (static mode ONLY if ?static=1 or WebGL context is genuinely null)
-const canvas = document.getElementById('webgl-canvas') as HTMLCanvasElement | null;
 if (forceStatic) {
   document.body.classList.add('is-static-mode');
-  state.webglActive = false;
-  state.backend = 'static';
-  state.initError = null;
-  setPreloaderProgress(100);
-  window.clearTimeout(preloaderCapTimer);
-  window.setTimeout(dismissPreloader, 260);
-} else if (!canvas) {
-  console.error('[saleh-portfolio] Missing #webgl-canvas element; falling back to static mode.');
-  document.body.classList.add('is-static-mode');
-  state.webglActive = false;
-  state.backend = 'static';
-  state.initError = 'Missing #webgl-canvas element';
-  setPreloaderProgress(100);
-  window.clearTimeout(preloaderCapTimer);
-  dismissPreloader();
+  heroStatus?.classList.add('is-hidden');
+  velvexStatus?.classList.add('is-hidden');
 } else {
-  setPreloaderProgress(12);
-  let lastInitError: string | null = null;
-  sceneController = initPortfolioScene(canvas, IDENTITY.portraitPath, prefersReducedMotion, {
-    onLoadProgress: setPreloaderProgress,
-    onReady: () => {
-      window.clearTimeout(preloaderCapTimer);
-      window.setTimeout(dismissPreloader, 180);
-    },
-    onFrame: (count) => {
-      state.framesRendered = count;
-    },
-    onModelStatus: (model, loaded) => {
-      if (model === 'hero') state.heroModelLoaded = loaded;
-      if (model === 'velvex') state.velvexModelLoaded = loaded;
-    },
-    onError: (reason) => {
-      lastInitError = reason;
-    },
-  });
+  const heroStage = heroCanvas
+    ? mountHeroBustStage(heroCanvas, prefersReducedMotion, {
+        onLoaded: (ok) => {
+          state.heroModelLoaded = ok;
+          if (heroStatus) {
+            heroStatus.textContent = ok ? '[ LIVE 3D ]' : '[ FALLBACK ]';
+            if (ok) heroStatus.classList.add('is-hidden');
+          }
+        },
+        onFrame: (count) => {
+          state.heroFrames = count;
+        },
+        onError: (reason) => {
+          state.initError = reason;
+        },
+      })
+    : null;
 
-  if (sceneController) {
+  const velvexStage = velvexCanvas
+    ? mountVelvexHoodieStage(velvexCanvas, prefersReducedMotion, {
+        onLoaded: (ok) => {
+          state.velvexModelLoaded = ok;
+          if (velvexStatus) {
+            velvexStatus.textContent = ok ? '[ LIVE 3D ]' : '[ FALLBACK ]';
+            if (ok) velvexStatus.classList.add('is-hidden');
+          }
+        },
+        onFrame: (count) => {
+          state.velvexFrames = count;
+        },
+        onError: (reason) => {
+          if (!state.initError) state.initError = reason;
+        },
+      })
+    : null;
+
+  if (heroStage || velvexStage) {
     state.webglActive = true;
-    state.backend = sceneController.backend;
-    state.initError = null;
-    // Allow subtle glitch pulse when hovering hero text area
-    const heroPanel = document.querySelector('.hero__content');
-    heroPanel?.addEventListener('pointerenter', () => {
-      sceneController?.triggerGlitch(0.32);
-    });
+    state.backend = heroStage?.backend ?? velvexStage?.backend ?? 'webgl2';
   } else {
-    console.warn('[saleh-portfolio] Entering static fallback mode:', lastInitError ?? 'WebGL unavailable');
+    console.warn('[saleh-portfolio] WebGL unavailable; activating static mode:', state.initError);
     document.body.classList.add('is-static-mode');
-    state.webglActive = false;
-    state.backend = 'static';
-    state.initError = lastInitError ?? 'WebGL unavailable';
-    window.clearTimeout(preloaderCapTimer);
-    dismissPreloader();
+    heroStatus?.classList.add('is-hidden');
+    velvexStatus?.classList.add('is-hidden');
   }
 }
 
-// Smooth scrolling via Lenis (disabled when user prefers reduced motion)
+// Smooth scrolling via Lenis (skipped for prefers-reduced-motion)
 let lenis: Lenis | null = null;
 if (!prefersReducedMotion) {
   lenis = new Lenis({
-    duration: 1.05,
+    duration: 0.95,
     smoothWheel: true,
     wheelMultiplier: 0.95,
     easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
   });
-  lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((time) => {
-    lenis?.raf(time * 1000);
-  });
-  gsap.ticker.lagSmoothing(0);
+  const rafLoop = (time: number) => {
+    lenis?.raf(time);
+    requestAnimationFrame(rafLoop);
+  };
+  requestAnimationFrame(rafLoop);
 }
 
 function scrollToTarget(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
+  const offset = window.innerWidth < 1024 ? -56 : 0;
   if (lenis) {
-    lenis.scrollTo(el, { duration: 0.9 });
+    lenis.scrollTo(el, { duration: 0.85, offset });
   } else {
-    el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    const top = el.getBoundingClientRect().top + window.scrollY + offset;
+    window.scrollTo({ top, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }
 }
 
-// Hook anchor & jump buttons
 document.querySelectorAll<HTMLElement>('[data-scroll-to]').forEach((el) => {
   el.addEventListener('click', (e) => {
-    const targetId = el.dataset.scrollTo;
-    if (!targetId) return;
+    const id = el.dataset.scrollTo;
+    if (!id) return;
     e.preventDefault();
-    scrollToTarget(targetId);
+    scrollToTarget(id);
   });
 });
 
-// Station scroll progress & active station tracking
-const stationElements = Array.from(document.querySelectorAll<HTMLElement>('.station'));
-stationElements.forEach((section) => {
-  const idx = Number(section.dataset.stationIndex ?? 0);
-  ScrollTrigger.create({
-    trigger: section,
-    start: 'top 52%',
-    end: 'bottom 48%',
-    onEnter: () => setActiveStation(idx),
-    onEnterBack: () => setActiveStation(idx),
+// Active navigation tracking via IntersectionObserver
+const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-nav-station]'));
+function setActiveNav(stationNum: string) {
+  state.activeStation = stationNum;
+  navButtons.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.navStation === stationNum);
   });
-});
-
-function updateGlobalScrollTelemetry() {
-  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
-  const pct = Math.round(progress * 100);
-  if (hudScrollPct) {
-    hudScrollPct.textContent = `${String(pct).padStart(2, '0')}%`;
-  }
-  if (hudScrollBar) {
-    hudScrollBar.style.transform = `scaleX(${progress})`;
-  }
-  sceneController?.setScrollProgress(progress);
 }
 
-window.addEventListener('scroll', updateGlobalScrollTelemetry, { passive: true });
-updateGlobalScrollTelemetry();
+const sectionEls = Array.from(document.querySelectorAll<HTMLElement>('[data-station-index]'));
+const navObserver = new IntersectionObserver(
+  (entries) => {
+    const visible = entries
+      .filter((entry) => entry.isIntersecting)
+      .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+    if (visible.length > 0) {
+      const idx = (visible[0].target as HTMLElement).dataset.stationIndex;
+      if (idx) setActiveNav(idx);
+    }
+  },
+  { rootMargin: '-18% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] }
+);
+sectionEls.forEach((sec) => navObserver.observe(sec));
 
-// Fullscreen Navigation Menu
-const navMenu = document.getElementById('nav-menu');
+// Mobile Navigation Drawer
+const mobileDrawer = document.getElementById('mobile-drawer');
 const menuOpenBtn = document.getElementById('menu-open-btn');
 const menuCloseBtn = document.getElementById('menu-close-btn');
-
 let lastFocusedBeforeMenu: HTMLElement | null = null;
 
 function openMenu() {
-  if (!navMenu) return;
+  if (!mobileDrawer) return;
   lastFocusedBeforeMenu = document.activeElement as HTMLElement | null;
-  navMenu.classList.add('is-open');
-  navMenu.setAttribute('aria-hidden', 'false');
+  mobileDrawer.classList.add('is-open');
+  mobileDrawer.setAttribute('aria-hidden', 'false');
   menuOpenBtn?.setAttribute('aria-expanded', 'true');
   document.body.classList.add('is-locked');
   lenis?.stop();
@@ -266,9 +170,9 @@ function openMenu() {
 }
 
 function closeMenu() {
-  if (!navMenu) return;
-  navMenu.classList.remove('is-open');
-  navMenu.setAttribute('aria-hidden', 'true');
+  if (!mobileDrawer) return;
+  mobileDrawer.classList.remove('is-open');
+  mobileDrawer.setAttribute('aria-hidden', 'true');
   menuOpenBtn?.setAttribute('aria-expanded', 'false');
   document.body.classList.remove('is-locked');
   lenis?.start();
@@ -277,14 +181,11 @@ function closeMenu() {
 
 menuOpenBtn?.addEventListener('click', openMenu);
 menuCloseBtn?.addEventListener('click', closeMenu);
-
 document.querySelectorAll<HTMLButtonElement>('[data-menu-scroll]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const targetId = btn.dataset.menuScroll;
     closeMenu();
-    if (targetId) {
-      window.setTimeout(() => scrollToTarget(targetId), 80);
-    }
+    if (targetId) window.setTimeout(() => scrollToTarget(targetId), 70);
   });
 });
 
@@ -298,16 +199,14 @@ const modalRole = document.getElementById('modal-role');
 const modalStack = document.getElementById('modal-stack');
 const modalHighlights = document.getElementById('modal-highlights');
 const modalActions = document.getElementById('modal-actions');
-
 let lastFocusedBeforeModal: HTMLElement | null = null;
 
 function openProjectModal(projectId: string) {
   const project = PROJECTS.find((p) => p.id === projectId);
   if (!project || !modalBackdrop) return;
-
   lastFocusedBeforeModal = document.activeElement as HTMLElement | null;
 
-  if (modalMeta) modalMeta.textContent = `PROJECT ${project.index} / 05 // ${project.status}`;
+  if (modalMeta) modalMeta.textContent = `[${project.index}] // ${project.status}`;
   if (modalTitle) modalTitle.textContent = project.title;
   if (modalDesc) modalDesc.textContent = project.info;
   if (modalRole) modalRole.textContent = project.role;
@@ -338,20 +237,20 @@ function openProjectModal(projectId: string) {
       a.href = project.liveUrl;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.className = 'btn btn--primary';
-      a.textContent = `${project.liveLabel ?? 'OPEN LIVE'} ↗`;
+      a.className = 'btn btn--ember-outline';
+      a.textContent = project.liveLabel ?? 'OPEN LINK ↗';
       modalActions.appendChild(a);
     }
 
-    const contactBtn = document.createElement('button');
-    contactBtn.type = 'button';
-    contactBtn.className = project.liveUrl ? 'btn btn--secondary' : 'btn btn--primary';
-    contactBtn.textContent = '> DISCUSS THIS BUILD';
-    contactBtn.addEventListener('click', () => {
+    const discussBtn = document.createElement('button');
+    discussBtn.type = 'button';
+    discussBtn.className = project.liveUrl ? 'btn btn--ghost' : 'btn btn--ember-outline';
+    discussBtn.textContent = '> DISCUSS BUILD';
+    discussBtn.addEventListener('click', () => {
       closeProjectModal();
       scrollToTarget('station-07');
     });
-    modalActions.appendChild(contactBtn);
+    modalActions.appendChild(discussBtn);
   }
 
   modalBackdrop.classList.add('is-open');
@@ -387,7 +286,6 @@ const privacyBackdrop = document.getElementById('privacy-modal-backdrop');
 const privacyOpenBtn = document.getElementById('privacy-open-btn');
 const privacyCloseBtn = document.getElementById('privacy-close-btn');
 const privacyAckBtn = document.getElementById('privacy-ack-btn');
-
 let lastFocusedBeforePrivacy: HTMLElement | null = null;
 
 function openPrivacyModal() {
@@ -416,32 +314,19 @@ privacyBackdrop?.addEventListener('click', (e) => {
   if (e.target === privacyBackdrop) closePrivacyModal();
 });
 
-// Keyboard Escape handler (closes menu or modals)
+// Escape closes open drawer/modal
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    if (navMenu?.classList.contains('is-open')) {
-      closeMenu();
-    } else if (modalBackdrop?.classList.contains('is-open')) {
-      closeProjectModal();
-    } else if (privacyBackdrop?.classList.contains('is-open')) {
-      closePrivacyModal();
-    }
+  if (e.key !== 'Escape') return;
+  if (mobileDrawer?.classList.contains('is-open')) {
+    closeMenu();
+  } else if (modalBackdrop?.classList.contains('is-open')) {
+    closeProjectModal();
+  } else if (privacyBackdrop?.classList.contains('is-open')) {
+    closePrivacyModal();
   }
 });
 
-// Station 06 Expandable Credentials Breakdown
-const credentialsToggle = document.getElementById('credentials-toggle-btn');
-const credentialsDrawer = document.getElementById('credentials-drawer');
-
-credentialsToggle?.addEventListener('click', () => {
-  if (!credentialsDrawer) return;
-  const isOpen = credentialsDrawer.classList.toggle('is-open');
-  credentialsDrawer.setAttribute('aria-hidden', String(!isOpen));
-  credentialsToggle.setAttribute('aria-expanded', String(isOpen));
-  credentialsToggle.textContent = isOpen ? '> HIDE CREDENTIALS' : '> LEARN MORE';
-});
-
-// Station 07 One-Click Copy Buttons
+// One-Click Copy Buttons
 document.querySelectorAll<HTMLButtonElement>('[data-copy-value]').forEach((btn) => {
   const defaultLabel = btn.dataset.copyLabel ?? 'COPY';
   let resetTimer = 0;
@@ -466,7 +351,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-copy-value]').forEach((btn) 
       }
       document.body.removeChild(ta);
     }
-
     btn.textContent = copied ? '[ COPIED ✓ ]' : '[ COPY FAILED ]';
     window.clearTimeout(resetTimer);
     resetTimer = window.setTimeout(() => {
@@ -475,7 +359,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-copy-value]').forEach((btn) 
   });
 });
 
-// Station 07 Minimal Hairline Contact Form (validation + honeypot + mailto handoff)
+// Client-side Contact Form (validation + honeypot + mailto handoff)
 const contactForm = document.getElementById('contact-form') as HTMLFormElement | null;
 const formStatus = document.getElementById('form-status');
 
@@ -484,10 +368,7 @@ contactForm?.addEventListener('submit', (e) => {
   if (!contactForm || !formStatus) return;
 
   const data = new FormData(contactForm);
-  const honeypot = String(data.get('website') ?? '').trim();
-  if (honeypot.length > 0) {
-    return;
-  }
+  if (String(data.get('website') ?? '').trim().length > 0) return;
 
   const name = String(data.get('name') ?? '').trim();
   const email = String(data.get('email') ?? '').trim();
@@ -497,17 +378,13 @@ contactForm?.addEventListener('submit', (e) => {
     formStatus.textContent = '> PLEASE FILL NAME, EMAIL, AND PROJECT BRIEF.';
     return;
   }
-
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailPattern.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     formStatus.textContent = '> ENTER A VALID EMAIL ADDRESS.';
     return;
   }
 
   const subject = encodeURIComponent(`Portfolio Inquiry from ${name}`);
   const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\nProject Brief:\n${message}`);
-  const mailtoHref = `mailto:${IDENTITY.email}?subject=${subject}&body=${body}`;
-
   formStatus.textContent = '> BRIEF READY — OPENING EMAIL CLIENT. REACHING OUT WITHIN 24HRS.';
-  window.location.href = mailtoHref;
+  window.location.href = `mailto:${IDENTITY.email}?subject=${subject}&body=${body}`;
 });
