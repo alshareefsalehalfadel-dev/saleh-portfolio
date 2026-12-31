@@ -87,6 +87,9 @@ jobs:
           extra_args: --results=verified,unknown
 
   dependency-audit:
+    # Policy: Patch known CVEs via npm audit (or pnpm audit / uvx pip-audit / govulncheck / cargo audit).
+    # HARD RULE: Ask for explicit user approval BEFORE applying major/breaking dependency upgrades
+    # (never run `npm audit fix --force` automatically).
     name: Dependency Vulnerability Audit
     runs-on: ubuntu-latest
     steps:
